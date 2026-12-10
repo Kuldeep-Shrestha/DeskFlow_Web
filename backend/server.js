@@ -1,12 +1,13 @@
 import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
-import { initDb } from "./src/config/initDb.js";
+import studentsRoutes from "./src/routes/studentRoutes.js";
+import authRoutes from "./src/routes/authRoutes.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
-import authRoutes from "./src/routes/authRoutes.js";
-import studentRoutes from "./src/routes/studentRoutes.js";
+import { protect } from "./src/middleware/authMiddleware.js";
+import { initDb } from "./src/config/initDb.js";
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -33,21 +34,22 @@ app.get("/api/about", (req, res) => {
   });
 });
 
+app.use("/api/students", protect, studentsRoutes);
 app.use("/api/auth", authRoutes);
-app.use("/api/students", studentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
-try {
-  await initDb();
-} catch (err) {
-  console.error(
-    "Database connection failed (auth routes require PostgreSQL running on localhost:5432):",
-    err.message
-  );
+async function start() {
+  try {
+    await initDb();
+    app.listen(PORT, () => {
+      console.log(`Server started at ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Could not start the server:", error.message || error);
+    process.exit(1);
+  }
 }
 
-app.listen(PORT, () => {
-  console.log(`Server is running on ${PORT}`);
-});
+start();
