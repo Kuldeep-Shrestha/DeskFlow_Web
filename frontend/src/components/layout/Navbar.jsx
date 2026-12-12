@@ -5,8 +5,8 @@ import Button from "../ui/Button";
 import { DeskFlowLogo } from "../ui/Icons";
 
 const navLinks = [
-  { label: "Features", href: "#features" },
-  { label: "How it works", href: "#how-it-works" },
+  { label: "Features", href: "/#features" },
+  { label: "How it works", href: "/#how-it-works" },
   { label: "Terms", to: "/terms" },
 ];
 

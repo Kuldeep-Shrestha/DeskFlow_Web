@@ -22,7 +22,7 @@ export default function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-600">
-          <a href="#features" className="hover:text-brand-600">
+          <a href="/#features" className="hover:text-brand-600">
             Features
           </a>
           <Link to="/login" className="hover:text-brand-600">
