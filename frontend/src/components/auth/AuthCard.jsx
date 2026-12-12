@@ -1,31 +1,11 @@
 import { Link } from "react-router-dom";
+import { DeskFlowLogo } from "../ui/Icons";
 
 const highlights = [
   "Unified ticket inbox",
   "Smart priorities and assignment",
   "Team announcements and updates",
 ];
-
-function HeadsetLogo() {
-  return (
-    <svg
-      className="h-7 w-7 text-white"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 12a8 8 0 0 1 16 0" />
-      <rect x="2.5" y="11" width="3.5" height="6" rx="1.75" />
-      <rect x="18" y="11" width="3.5" height="6" rx="1.75" />
-      <path d="M19.5 17v.5a3.5 3.5 0 0 1-3.5 3.5h-2.5" />
-      <circle cx="12.5" cy="21" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
 
 function CheckIcon() {
   return (
@@ -73,7 +53,7 @@ export default function AuthCard({
           to="/"
           className="relative z-10 inline-flex w-fit items-center gap-2.5 text-xl font-bold tracking-tight text-white"
         >
-          <HeadsetLogo />
+          <DeskFlowLogo className="h-7 w-7 text-white" />
           <span>DeskFlow</span>
         </Link>
 
