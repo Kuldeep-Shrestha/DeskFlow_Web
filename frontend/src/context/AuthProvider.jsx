@@ -39,7 +39,12 @@ export default function AuthProvider({ children }) {
 
   async function login(credentials) {
     const data = await loginUser(credentials);
-    setUser(data.user ?? null);
+    try {
+      const me = await fetchCurrentUser();
+      setUser(me.user ?? data.user ?? null);
+    } catch {
+      setUser(data.user ?? null);
+    }
     return data;
   }
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
 import { DeskFlowLogo } from "../ui/Icons";
@@ -14,10 +14,12 @@ const navLinks = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   async function handleLogout() {
     setOpen(false);
     await logout();
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -61,6 +63,9 @@ export default function Navbar() {
               <span className="text-sm font-medium text-slate-700">
                 {user.name}
               </span>
+              <Button as={Link} to="/dashboard" variant="ghost">
+                Dashboard
+              </Button>
               <Button variant="outline" onClick={handleLogout}>
                 Sign out
               </Button>
@@ -118,6 +123,14 @@ export default function Navbar() {
                   <span className="px-3 py-1 text-sm font-medium text-slate-700">
                     Signed in as {user.name}
                   </span>
+                  <Button
+                    as={Link}
+                    to="/dashboard"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    Dashboard
+                  </Button>
                   <Button variant="outline" onClick={handleLogout}>
                     Sign out
                   </Button>

@@ -69,7 +69,7 @@ export default function Login() {
         email: form.email.trim(),
         password: form.password,
       });
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setServerError(err.message || "Failed to sign in");
     } finally {
