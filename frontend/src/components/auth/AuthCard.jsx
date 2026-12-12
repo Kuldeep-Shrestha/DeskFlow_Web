@@ -1,31 +1,11 @@
 import { Link } from "react-router-dom";
+import { DeskFlowLogo } from "../ui/Icons";
 
 const highlights = [
   "Unified ticket inbox",
   "Smart priorities and assignment",
   "Team announcements and updates",
 ];
-
-function HeadsetLogo() {
-  return (
-    <svg
-      className="h-7 w-7 text-white"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 12a8 8 0 0 1 16 0" />
-      <rect x="2.5" y="11" width="3.5" height="6" rx="1.75" />
-      <rect x="18" y="11" width="3.5" height="6" rx="1.75" />
-      <path d="M19.5 17v.5a3.5 3.5 0 0 1-3.5 3.5h-2.5" />
-      <circle cx="12.5" cy="21" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
 
 function CheckIcon() {
   return (
@@ -44,7 +24,13 @@ function CheckIcon() {
   );
 }
 
-export default function AuthCard({ title, subtitle, children, footer }) {
+export default function AuthCard({
+  headerIcon = null,
+  title,
+  subtitle,
+  children,
+  footer,
+}) {
   return (
     <div className="flex min-h-screen flex-col bg-white lg:flex-row">
       {/* Left branded panel */}
@@ -67,7 +53,7 @@ export default function AuthCard({ title, subtitle, children, footer }) {
           to="/"
           className="relative z-10 inline-flex w-fit items-center gap-2.5 text-xl font-bold tracking-tight text-white"
         >
-          <HeadsetLogo />
+          <DeskFlowLogo className="h-7 w-7 text-white" />
           <span>DeskFlow</span>
         </Link>
 
@@ -101,13 +87,20 @@ export default function AuthCard({ title, subtitle, children, footer }) {
       {/* Right form panel */}
       <main className="flex flex-1 items-center justify-center bg-white px-6 py-12 sm:px-10">
         <div className="w-full max-w-[360px]">
+          {headerIcon && (
+            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              {headerIcon}
+            </div>
+          )}
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {title}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>
           <div className="mt-7">{children}</div>
           {footer && (
-            <p className="mt-6 text-center text-xs text-slate-500">{footer}</p>
+            <div className="mt-6 text-center text-xs text-slate-500">
+              {footer}
+            </div>
           )}
         </div>
       </main>

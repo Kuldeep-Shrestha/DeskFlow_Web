@@ -1,4 +1,5 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function validateLogin({ email, password }) {
   const errors = {};
   if (!email.trim()) {
@@ -11,6 +12,7 @@ export function validateLogin({ email, password }) {
   }
   return errors;
 }
+
 export function validateRegister({
   name,
   email,
@@ -37,6 +39,16 @@ export function validateRegister({
   }
   if (!agreeTerms) {
     errors.agreeTerms = "Please agree to the Terms of Service";
+  }
+  return errors;
+}
+
+export function validateForgotPassword({ email }) {
+  const errors = {};
+  if (!email.trim()) {
+    errors.email = "Email is required";
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Enter a valid email address";
   }
   return errors;
 }
