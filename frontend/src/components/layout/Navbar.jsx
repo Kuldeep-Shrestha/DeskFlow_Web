@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
 import { DeskFlowLogo } from "../ui/Icons";
+import { useAuth } from "../../hooks/useAuth";
 
 const navLinks = [
   { label: "Features", href: "/#features" },
@@ -12,6 +13,12 @@ const navLinks = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+
+  async function handleLogout() {
+    setOpen(false);
+    await logout();
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
@@ -49,12 +56,25 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <Button as={Link} to="/login" variant="ghost">
-            Sign in
-          </Button>
-          <Button as={Link} to="/register">
-            Get Started
-          </Button>
+          {user ? (
+            <>
+              <span className="text-sm font-medium text-slate-700">
+                {user.name}
+              </span>
+              <Button variant="outline" onClick={handleLogout}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button as={Link} to="/login" variant="ghost">
+                Sign in
+              </Button>
+              <Button as={Link} to="/register">
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -93,21 +113,34 @@ export default function Navbar() {
               )
             )}
             <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
-              <Button
-                as={Link}
-                to="/login"
-                variant="outline"
-                onClick={() => setOpen(false)}
-              >
-                Sign in
-              </Button>
-              <Button
-                as={Link}
-                to="/register"
-                onClick={() => setOpen(false)}
-              >
-                Get Started
-              </Button>
+              {user ? (
+                <>
+                  <span className="px-3 py-1 text-sm font-medium text-slate-700">
+                    Signed in as {user.name}
+                  </span>
+                  <Button variant="outline" onClick={handleLogout}>
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    as={Link}
+                    to="/login"
+                    variant="outline"
+                    onClick={() => setOpen(false)}
+                  >
+                    Sign in
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/register"
+                    onClick={() => setOpen(false)}
+                  >
+                    Get Started
+                  </Button>
+                </>
+              )}
             </div>
           </Container>
         </div>

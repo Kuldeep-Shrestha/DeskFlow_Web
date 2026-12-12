@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import { MailIcon } from "../components/ui/Icons";
+import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
 function GoogleIcon() {
@@ -32,13 +33,20 @@ function GoogleIcon() {
 }
 
 export default function Login() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const registeredEmail = location.state?.email || "";
+  const showRegisteredSuccess = Boolean(location.state?.registered);
+
   const [form, setForm] = useState({
-    email: "",
+    email: registeredEmail,
     password: "",
     remember: false,
   });
   const [errors, setErrors] = useState({});
-  const [statusMessage, setStatusMessage] = useState("");
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, type, value, checked } = e.target;
@@ -48,15 +56,25 @@ export default function Login() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    setStatusMessage("");
+    setServerError("");
     const nextErrors = validateLogin(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    console.log("Valid DeskFlow login:", form);
-    setStatusMessage("Form validated (backend sign-in not yet connected).");
+    setSubmitting(true);
+    try {
+      await login({
+        email: form.email.trim(),
+        password: form.password,
+      });
+      navigate("/", { replace: true });
+    } catch (err) {
+      setServerError(err.message || "Failed to sign in");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -76,7 +94,12 @@ export default function Login() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        <Alert type="success">{statusMessage}</Alert>
+        {showRegisteredSuccess && !serverError && (
+          <Alert type="success">
+            Account created successfully. Please sign in.
+          </Alert>
+        )}
+        <Alert type="error">{serverError}</Alert>
 
         <Input
           id="email"
@@ -120,8 +143,8 @@ export default function Login() {
           </Link>
         </div>
 
-        <Button type="submit" className="mt-1 w-full">
-          Sign In
+        <Button type="submit" disabled={submitting} className="mt-1 w-full">
+          {submitting ? "Signing In..." : "Sign In"}
         </Button>
 
         <div className="my-1 flex items-center gap-3">
@@ -134,7 +157,9 @@ export default function Login() {
           type="button"
           variant="outline"
           className="w-full"
-          onClick={() => console.log("Continue with Google clicked")}
+          onClick={() =>
+            setServerError("Google sign-in is not configured yet.")
+          }
         >
           <GoogleIcon />
           <span>Continue with Google</span>
