@@ -4,10 +4,11 @@ import cookieParser from "cookie-parser";
 import studentsRoutes from "./src/routes/studentRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import ticketRoutes from "./src/routes/ticketRoutes.js";
+import userRoutes from "./src/routes/userRoutes.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
-import { protect } from "./src/middleware/authMiddleware.js";
+import { protect, requireRole } from "./src/middleware/authMiddleware.js";
 import { initDb } from "./src/config/initDb.js";
 
 const app = express();
@@ -37,6 +38,7 @@ app.get("/api/about", (req, res) => {
 
 app.use("/api/students", protect, studentsRoutes);
 app.use("/api/tickets", protect, ticketRoutes);
+app.use("/api/users", protect, requireRole("admin"), userRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use(notFound);
