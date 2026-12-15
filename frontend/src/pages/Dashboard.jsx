@@ -4,42 +4,38 @@ import { useAuth } from "../hooks/useAuth";
 const kpiCards = [
   {
     label: "Total Tickets",
-    value: "24",
-    change: "20%",
-    trend: "up",
+    value: "0",
+    change: "0%",
     badgeClass: "bg-brand-50 text-brand-600",
-    pillClass: "bg-emerald-50 text-emerald-700",
+    pillClass: "bg-slate-100 text-slate-600",
   },
   {
     label: "Open Tickets",
-    value: "8",
-    change: "14%",
-    trend: "up",
+    value: "0",
+    change: "0%",
     badgeClass: "bg-blue-50 text-brand-600",
-    pillClass: "bg-emerald-50 text-emerald-700",
+    pillClass: "bg-slate-100 text-slate-600",
   },
   {
     label: "Resolved Tickets",
-    value: "14",
-    change: "27%",
-    trend: "up",
+    value: "0",
+    change: "0%",
     badgeClass: "bg-emerald-50 text-emerald-600",
-    pillClass: "bg-emerald-50 text-emerald-700",
+    pillClass: "bg-slate-100 text-slate-600",
   },
   {
     label: "Average Response Time",
-    value: "2h 36m",
-    change: "32%",
-    trend: "down",
+    value: "—",
+    change: "0%",
     badgeClass: "bg-violet-50 text-violet-600",
-    pillClass: "bg-emerald-50 text-emerald-700",
+    pillClass: "bg-slate-100 text-slate-600",
   },
 ];
 
 const priorityBreakdown = [
-  { label: "High", count: 5, percent: "21%", dotClass: "bg-rose-500" },
-  { label: "Medium", count: 11, percent: "46%", dotClass: "bg-amber-400" },
-  { label: "Low", count: 8, percent: "33%", dotClass: "bg-brand-600" },
+  { label: "High", count: 0, percent: "0%", dotClass: "bg-rose-500" },
+  { label: "Medium", count: 0, percent: "0%", dotClass: "bg-amber-400" },
+  { label: "Low", count: 0, percent: "0%", dotClass: "bg-brand-600" },
 ];
 
 const quickActions = [
@@ -49,91 +45,8 @@ const quickActions = [
   { label: "Settings" },
 ];
 
-const recentTickets = [
-  {
-    id: "#TKT-001",
-    subject: "Unable to access my account",
-    priority: "High",
-    priorityClass: "bg-rose-50 text-rose-700",
-    status: "Open",
-    statusClass: "bg-brand-50 text-brand-700",
-    createdAt: "Apr 28, 2025 10:24 AM",
-    assignedTo: "Unassigned",
-  },
-  {
-    id: "#TKT-002",
-    subject: "Software installation request",
-    priority: "Medium",
-    priorityClass: "bg-amber-50 text-amber-700",
-    status: "In Progress",
-    statusClass: "bg-blue-50 text-brand-700",
-    createdAt: "Apr 28, 2025 09:12 AM",
-    assignedTo: "Sarah Khan",
-  },
-  {
-    id: "#TKT-003",
-    subject: "Forgot password",
-    priority: "High",
-    priorityClass: "bg-rose-50 text-rose-700",
-    status: "Open",
-    statusClass: "bg-brand-50 text-brand-700",
-    createdAt: "Apr 27, 2025 04:45 PM",
-    assignedTo: "Mike Chen",
-  },
-  {
-    id: "#TKT-004",
-    subject: "Feature request: dark mode",
-    priority: "Low",
-    priorityClass: "bg-blue-50 text-brand-700",
-    status: "Resolved",
-    statusClass: "bg-emerald-50 text-emerald-700",
-    createdAt: "Apr 27, 2025 02:17 PM",
-    assignedTo: "Priya Sharma",
-  },
-  {
-    id: "#TKT-005",
-    subject: "Billing inquiry",
-    priority: "Medium",
-    priorityClass: "bg-amber-50 text-amber-700",
-    status: "In Progress",
-    statusClass: "bg-blue-50 text-brand-700",
-    createdAt: "Apr 26, 2025 11:03 AM",
-    assignedTo: "David Wilson",
-  },
-];
-
-const recentActivity = [
-  {
-    title: "Ticket #TKT-004 was resolved",
-    detail: "Feature request: dark mode",
-    time: "2h ago",
-    badgeClass: "bg-emerald-100 text-emerald-700",
-  },
-  {
-    title: "New user registered",
-    detail: "john.doe@example.com",
-    time: "4h ago",
-    badgeClass: "bg-brand-100 text-brand-700",
-  },
-  {
-    title: "Ticket #TKT-002 updated",
-    detail: "Status changed to In Progress",
-    time: "5h ago",
-    badgeClass: "bg-blue-100 text-brand-700",
-  },
-  {
-    title: "User assigned",
-    detail: "Ticket #TKT-003 assigned to Mike Chen",
-    time: "6h ago",
-    badgeClass: "bg-violet-100 text-violet-700",
-  },
-  {
-    title: "Ticket #TKT-001 created",
-    detail: "Unable to access my account",
-    time: "8h ago",
-    badgeClass: "bg-brand-100 text-brand-700",
-  },
-];
+const recentTickets = [];
+const recentActivity = [];
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -163,15 +76,7 @@ function formatCreatedAt(value) {
 
 function TicketsOverviewChart() {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const points = [
-    [16, 76],
-    [60, 56],
-    [104, 76],
-    [148, 56],
-    [192, 48],
-    [236, 62],
-    [280, 38],
-  ];
+  const xPositions = [16, 60, 104, 148, 192, 236, 280];
 
   return (
     <div className="mt-4">
@@ -181,13 +86,7 @@ function TicketsOverviewChart() {
         role="img"
         aria-label="Weekly tickets overview chart"
       >
-        <defs>
-          <linearGradient id="overviewArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#155dfc" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#155dfc" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-        {[25, 50, 75, 100].map((y) => (
+        {[25, 50, 75, 98].map((y) => (
           <line
             key={y}
             x1="12"
@@ -198,20 +97,26 @@ function TicketsOverviewChart() {
             strokeWidth="1"
           />
         ))}
-        <path
-          d="M16 76 C38 66, 38 56, 60 56 C82 56, 82 76, 104 76 C126 76, 126 56, 148 56 C170 56, 170 48, 192 48 C214 48, 214 62, 236 62 C258 62, 258 46, 280 38 L280 102 L16 102 Z"
-          fill="url(#overviewArea)"
-        />
-        <path
-          d="M16 76 C38 66, 38 56, 60 56 C82 56, 82 76, 104 76 C126 76, 126 56, 148 56 C170 56, 170 48, 192 48 C214 48, 214 62, 236 62 C258 62, 258 46, 280 38"
-          fill="none"
-          stroke="#155dfc"
-          strokeWidth="2.2"
+        <line
+          x1="16"
+          y1="98"
+          x2="280"
+          y2="98"
+          stroke="#cbd5e1"
+          strokeWidth="2"
           strokeLinecap="round"
         />
-        {points.map(([x, y], index) => (
+        <text
+          x="150"
+          y="58"
+          textAnchor="middle"
+          className="fill-slate-400 text-[10px]"
+        >
+          No ticket activity yet
+        </text>
+        {xPositions.map((x, index) => (
           <g key={days[index]}>
-            <circle cx={x} cy={y} r="3" fill="#155dfc" />
+            <circle cx={x} cy="98" r="2.5" fill="#94a3b8" />
             <text
               x={x}
               y="115"
@@ -228,13 +133,6 @@ function TicketsOverviewChart() {
 }
 
 function PriorityDonutChart() {
-  const circumference = 2 * Math.PI * 38;
-  const segments = [
-    { color: "#f43f5e", fraction: 0.21, offset: 0 },
-    { color: "#fbbf24", fraction: 0.46, offset: 0.21 },
-    { color: "#155dfc", fraction: 0.33, offset: 0.67 },
-  ];
-
   return (
     <svg
       viewBox="0 0 110 110"
@@ -242,28 +140,21 @@ function PriorityDonutChart() {
       role="img"
       aria-label="Tickets by priority breakdown"
     >
-      <g transform="rotate(-90 55 55)">
-        {segments.map((seg) => (
-          <circle
-            key={seg.color}
-            cx="55"
-            cy="55"
-            r="38"
-            fill="none"
-            stroke={seg.color}
-            strokeWidth="16"
-            strokeDasharray={`${seg.fraction * circumference} ${circumference}`}
-            strokeDashoffset={-seg.offset * circumference}
-          />
-        ))}
-      </g>
+      <circle
+        cx="55"
+        cy="55"
+        r="38"
+        fill="none"
+        stroke="#e2e8f0"
+        strokeWidth="16"
+      />
       <text
         x="55"
         y="53"
         textAnchor="middle"
         className="fill-slate-900 text-base font-bold"
       >
-        24
+        0
       </text>
       <text
         x="55"
@@ -363,7 +254,7 @@ export default function Dashboard() {
               <span
                 className={`rounded-md px-1.5 py-0.5 font-semibold ${card.pillClass}`}
               >
-                {card.trend === "up" ? "↑" : "↓"} {card.change}
+                {card.change}
               </span>
               <span className="text-slate-400">vs. last 7 days</span>
             </div>
@@ -511,9 +402,11 @@ export default function Dashboard() {
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-6 text-center text-xs text-slate-500"
+                      className="py-8 text-center text-xs text-slate-500"
                     >
-                      No tickets match &ldquo;{search}&rdquo;.
+                      {recentTickets.length === 0
+                        ? "No tickets yet."
+                        : `No tickets match "${search}".`}
                     </td>
                   </tr>
                 )}
@@ -524,30 +417,36 @@ export default function Dashboard() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
           <h2 className="text-sm font-bold text-slate-900">Recent Activity</h2>
-          <ul className="mt-4 space-y-4">
-            {recentActivity.map((item) => (
-              <li key={item.title} className="flex items-start gap-3">
-                <span
-                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${item.badgeClass}`}
-                >
-                  &bull;
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-xs font-semibold text-slate-900">
-                      {item.title}
+          {recentActivity.length === 0 ? (
+            <p className="py-10 text-center text-xs text-slate-500">
+              No recent activity yet.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-4">
+              {recentActivity.map((item) => (
+                <li key={item.title} className="flex items-start gap-3">
+                  <span
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${item.badgeClass}`}
+                  >
+                    &bull;
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate text-xs font-semibold text-slate-900">
+                        {item.title}
+                      </p>
+                      <span className="shrink-0 text-[11px] text-slate-400">
+                        {item.time}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                      {item.detail}
                     </p>
-                    <span className="shrink-0 text-[11px] text-slate-400">
-                      {item.time}
-                    </span>
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    {item.detail}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </div>
