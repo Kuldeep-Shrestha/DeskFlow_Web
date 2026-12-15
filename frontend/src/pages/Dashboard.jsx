@@ -1,42 +1,20 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { fetchTickets } from "../api/tickets";
 
-const kpiCards = [
-  {
-    label: "Total Tickets",
-    value: "0",
-    change: "0%",
-    badgeClass: "bg-brand-50 text-brand-600",
-    pillClass: "bg-slate-100 text-slate-600",
-  },
-  {
-    label: "Open Tickets",
-    value: "0",
-    change: "0%",
-    badgeClass: "bg-blue-50 text-brand-600",
-    pillClass: "bg-slate-100 text-slate-600",
-  },
-  {
-    label: "Resolved Tickets",
-    value: "0",
-    change: "0%",
-    badgeClass: "bg-emerald-50 text-emerald-600",
-    pillClass: "bg-slate-100 text-slate-600",
-  },
-  {
-    label: "Average Response Time",
-    value: "—",
-    change: "0%",
-    badgeClass: "bg-violet-50 text-violet-600",
-    pillClass: "bg-slate-100 text-slate-600",
-  },
-];
+const PRIORITY_STYLES = {
+  High: "bg-rose-50 text-rose-700",
+  Medium: "bg-amber-50 text-amber-700",
+  Low: "bg-blue-50 text-brand-700",
+};
 
-const priorityBreakdown = [
-  { label: "High", count: 0, percent: "0%", dotClass: "bg-rose-500" },
-  { label: "Medium", count: 0, percent: "0%", dotClass: "bg-amber-400" },
-  { label: "Low", count: 0, percent: "0%", dotClass: "bg-brand-600" },
-];
+const STATUS_STYLES = {
+  Open: "bg-brand-50 text-brand-700",
+  "In Progress": "bg-blue-50 text-brand-700",
+  Resolved: "bg-emerald-50 text-emerald-700",
+  Closed: "bg-slate-100 text-slate-600",
+};
 
 const quickActions = [
   { label: "Create New Ticket", to: "/tickets?new=1" },
@@ -45,8 +23,8 @@ const quickActions = [
   { label: "Settings" },
 ];
 
-const recentTickets = [];
-const recentActivity = [];
+const OVERVIEW_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const OVERVIEW_X_POSITIONS = [16, 60, 104, 148, 192, 236, 280];
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -74,9 +52,29 @@ function formatCreatedAt(value) {
   });
 }
 
-function TicketsOverviewChart() {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const xPositions = [16, 60, 104, 148, 192, 236, 280];
+function formatTicketCode(id) {
+  return `#TKT-${String(id).padStart(3, "0")}`;
+}
+
+function TicketsOverviewChart({ tickets }) {
+  const countsByDay = useMemo(() => {
+    const map = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+    tickets.forEach((ticket) => {
+      const date = new Date(ticket.created_at);
+      if (Number.isNaN(date.getTime())) return;
+      const label = date.toLocaleDateString("en-US", { weekday: "short" });
+      if (map[label] !== undefined) map[label] += 1;
+    });
+    return OVERVIEW_DAYS.map((d) => map[d]);
+  }, [tickets]);
+
+  const maxVal = Math.max(1, ...countsByDay);
+  const hasTickets = tickets.length > 0;
+  const coords = countsByDay.map((val, i) => [
+    OVERVIEW_X_POSITIONS[i],
+    hasTickets ? Math.round(98 - (val / maxVal) * 68) : 98,
+  ]);
+  const polyline = coords.map(([x, y]) => `${x},${y}`).join(" ");
 
   return (
     <div className="mt-4">
@@ -97,33 +95,39 @@ function TicketsOverviewChart() {
             strokeWidth="1"
           />
         ))}
-        <line
-          x1="16"
-          y1="98"
-          x2="280"
-          y2="98"
-          stroke="#cbd5e1"
+        <polyline
+          points={polyline}
+          fill="none"
+          stroke={hasTickets ? "#155dfc" : "#cbd5e1"}
           strokeWidth="2"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <text
-          x="150"
-          y="58"
-          textAnchor="middle"
-          className="fill-slate-400 text-[10px]"
-        >
-          No ticket activity yet
-        </text>
-        {xPositions.map((x, index) => (
-          <g key={days[index]}>
-            <circle cx={x} cy="98" r="2.5" fill="#94a3b8" />
+        {!hasTickets && (
+          <text
+            x="150"
+            y="58"
+            textAnchor="middle"
+            className="fill-slate-400 text-[10px]"
+          >
+            No ticket activity yet
+          </text>
+        )}
+        {coords.map(([x, y], index) => (
+          <g key={OVERVIEW_DAYS[index]}>
+            <circle
+              cx={x}
+              cy={y}
+              r="2.8"
+              fill={hasTickets ? "#155dfc" : "#94a3b8"}
+            />
             <text
               x={x}
               y="115"
               textAnchor="middle"
               className="fill-slate-400 text-[9px]"
             >
-              {days[index]}
+              {OVERVIEW_DAYS[index]}
             </text>
           </g>
         ))}
@@ -132,7 +136,21 @@ function TicketsOverviewChart() {
   );
 }
 
-function PriorityDonutChart() {
+function PriorityDonutChart({ total, high, medium, low }) {
+  const circumference = 2 * Math.PI * 38;
+  const segments =
+    total > 0
+      ? [
+          { color: "#f43f5e", fraction: high / total, offset: 0 },
+          { color: "#fbbf24", fraction: medium / total, offset: high / total },
+          {
+            color: "#155dfc",
+            fraction: low / total,
+            offset: (high + medium) / total,
+          },
+        ]
+      : [];
+
   return (
     <svg
       viewBox="0 0 110 110"
@@ -148,13 +166,28 @@ function PriorityDonutChart() {
         stroke="#e2e8f0"
         strokeWidth="16"
       />
+      <g transform="rotate(-90 55 55)">
+        {segments.map((seg) => (
+          <circle
+            key={seg.color}
+            cx="55"
+            cy="55"
+            r="38"
+            fill="none"
+            stroke={seg.color}
+            strokeWidth="16"
+            strokeDasharray={`${seg.fraction * circumference} ${circumference}`}
+            strokeDashoffset={-seg.offset * circumference}
+          />
+        ))}
+      </g>
       <text
         x="55"
         y="53"
         textAnchor="middle"
         className="fill-slate-900 text-base font-bold"
       >
-        0
+        {total}
       </text>
       <text
         x="55"
@@ -171,21 +204,100 @@ function PriorityDonutChart() {
 export default function Dashboard() {
   const { user } = useAuth();
   const { search = "" } = useOutletContext() ?? {};
+  const [tickets, setTickets] = useState([]);
+
+  useEffect(() => {
+    let ignore = false;
+    async function load() {
+      try {
+        const data = await fetchTickets();
+        if (!ignore) {
+          setTickets(data.tickets ?? []);
+        }
+      } catch {
+        if (!ignore) {
+          setTickets([]);
+        }
+      }
+    }
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const displayName = user?.name || "User";
   const firstName = displayName.split(" ")[0];
   const displayRole = formatRole(user?.role);
   const createdDisplay = formatCreatedAt(user?.created_at);
 
-  const filteredTickets = recentTickets.filter((ticket) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      ticket.id.toLowerCase().includes(q) ||
-      ticket.subject.toLowerCase().includes(q) ||
-      ticket.assignedTo.toLowerCase().includes(q)
-    );
-  });
+  const stats = useMemo(() => {
+    const total = tickets.length;
+    const open = tickets.filter((t) => t.status === "Open").length;
+    const resolved = tickets.filter((t) => t.status === "Resolved").length;
+    const closed = tickets.filter((t) => t.status === "Closed").length;
+    const high = tickets.filter((t) => t.priority === "High").length;
+    const medium = tickets.filter((t) => t.priority === "Medium").length;
+    const low = tickets.filter((t) => t.priority === "Low").length;
+    const pct = (n) => (total > 0 ? `${Math.round((n / total) * 100)}%` : "0%");
+    return { total, open, resolved, closed, high, medium, low, pct };
+  }, [tickets]);
+
+  const kpiCards = [
+    {
+      label: "Total Tickets",
+      value: stats.total,
+      badgeClass: "bg-brand-50 text-brand-600",
+    },
+    {
+      label: "Open Tickets",
+      value: stats.open,
+      badgeClass: "bg-blue-50 text-brand-600",
+    },
+    {
+      label: "Resolved Tickets",
+      value: stats.resolved,
+      badgeClass: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Closed Tickets",
+      value: stats.closed,
+      badgeClass: "bg-violet-50 text-violet-600",
+    },
+  ];
+
+  const priorityBreakdown = [
+    {
+      label: "High",
+      count: stats.high,
+      percent: stats.pct(stats.high),
+      dotClass: "bg-rose-500",
+    },
+    {
+      label: "Medium",
+      count: stats.medium,
+      percent: stats.pct(stats.medium),
+      dotClass: "bg-amber-400",
+    },
+    {
+      label: "Low",
+      count: stats.low,
+      percent: stats.pct(stats.low),
+      dotClass: "bg-brand-600",
+    },
+  ];
+
+  const filteredTickets = tickets
+    .filter((ticket) => {
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        formatTicketCode(ticket.id).toLowerCase().includes(q) ||
+        ticket.subject.toLowerCase().includes(q) ||
+        (ticket.assigned_to || "").toLowerCase().includes(q)
+      );
+    })
+    .slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -250,14 +362,6 @@ export default function Dashboard() {
                 <span className="h-2.5 w-2.5 rounded-full bg-current" />
               </span>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs">
-              <span
-                className={`rounded-md px-1.5 py-0.5 font-semibold ${card.pillClass}`}
-              >
-                {card.change}
-              </span>
-              <span className="text-slate-400">vs. last 7 days</span>
-            </div>
           </div>
         ))}
       </div>
@@ -273,7 +377,7 @@ export default function Dashboard() {
               Last 7 days
             </span>
           </div>
-          <TicketsOverviewChart />
+          <TicketsOverviewChart tickets={tickets} />
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
@@ -281,7 +385,12 @@ export default function Dashboard() {
             Tickets by Priority
           </h2>
           <div className="mt-6 flex items-center justify-around gap-4">
-            <PriorityDonutChart />
+            <PriorityDonutChart
+              total={stats.total}
+              high={stats.high}
+              medium={stats.medium}
+              low={stats.low}
+            />
             <ul className="space-y-3 text-xs">
               {priorityBreakdown.map((item) => (
                 <li
@@ -373,29 +482,31 @@ export default function Dashboard() {
                 {filteredTickets.map((ticket) => (
                   <tr key={ticket.id} className="hover:bg-slate-50/70">
                     <td className="py-3 pr-3 font-semibold text-slate-600">
-                      {ticket.id}
+                      {formatTicketCode(ticket.id)}
                     </td>
                     <td className="py-3 pr-3 font-medium text-slate-900">
                       {ticket.subject}
                     </td>
                     <td className="py-3 pr-3">
                       <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ticket.priorityClass}`}
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${PRIORITY_STYLES[ticket.priority]}`}
                       >
                         {ticket.priority}
                       </span>
                     </td>
                     <td className="py-3 pr-3">
                       <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ticket.statusClass}`}
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLES[ticket.status]}`}
                       >
                         {ticket.status}
                       </span>
                     </td>
                     <td className="py-3 pr-3 text-slate-500">
-                      {ticket.createdAt}
+                      {formatCreatedAt(ticket.created_at)}
                     </td>
-                    <td className="py-3 text-slate-700">{ticket.assignedTo}</td>
+                    <td className="py-3 text-slate-700">
+                      {ticket.assigned_to || "Unassigned"}
+                    </td>
                   </tr>
                 ))}
                 {filteredTickets.length === 0 && (
@@ -404,7 +515,7 @@ export default function Dashboard() {
                       colSpan={6}
                       className="py-8 text-center text-xs text-slate-500"
                     >
-                      {recentTickets.length === 0
+                      {tickets.length === 0
                         ? "No tickets yet."
                         : `No tickets match "${search}".`}
                     </td>
@@ -417,30 +528,23 @@ export default function Dashboard() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
           <h2 className="text-sm font-bold text-slate-900">Recent Activity</h2>
-          {recentActivity.length === 0 ? (
+          {filteredTickets.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-500">
               No recent activity yet.
             </p>
           ) : (
             <ul className="mt-4 space-y-4">
-              {recentActivity.map((item) => (
-                <li key={item.title} className="flex items-start gap-3">
-                  <span
-                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${item.badgeClass}`}
-                  >
+              {filteredTickets.map((ticket) => (
+                <li key={ticket.id} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
                     &bull;
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-slate-900">
-                        {item.title}
-                      </p>
-                      <span className="shrink-0 text-[11px] text-slate-400">
-                        {item.time}
-                      </span>
-                    </div>
+                    <p className="truncate text-xs font-semibold text-slate-900">
+                      {formatTicketCode(ticket.id)} &middot; {ticket.status}
+                    </p>
                     <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                      {item.detail}
+                      {ticket.subject}
                     </p>
                   </div>
                 </li>

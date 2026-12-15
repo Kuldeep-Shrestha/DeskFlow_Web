@@ -1,7 +1,23 @@
-import { useMemo, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import { useAuth } from "../hooks/useAuth";
+import {
+  bulkUpdateTicketStatus,
+  createTicket,
+  deleteTicket,
+  fetchTickets,
+  updateTicket,
+} from "../api/tickets";
 
-const INITIAL_TICKETS = [];
+const CATEGORIES = [
+  "General",
+  "Account & Login",
+  "Technical Issue",
+  "Billing",
+  "Feature Request",
+];
 
 const PRIORITY_STYLES = {
   High: "bg-rose-50 text-rose-600",
@@ -16,43 +32,443 @@ const STATUS_STYLES = {
   Closed: "bg-slate-100 text-slate-600",
 };
 
-const AVATAR_COLORS = {
-  "John Doe": "bg-brand-600",
-  "Sarah Khan": "bg-sky-600",
-  "Priya Sharma": "bg-brand-700",
-  "David Wilson": "bg-blue-600",
-  "Amit Lama": "bg-indigo-600",
-};
+const AVATAR_PALETTE = [
+  "bg-brand-600",
+  "bg-sky-600",
+  "bg-brand-700",
+  "bg-blue-600",
+  "bg-indigo-600",
+];
 
 const PRIORITY_WEIGHT = { High: 3, Medium: 2, Low: 1 };
 const PAGE_SIZE = 10;
+const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+
+function formatTicketCode(id) {
+  return `#TKT-${String(id).padStart(3, "0")}`;
+}
+
+function formatDateParts(value) {
+  if (!value) return { date: "—", time: "" };
+  const dateObj = new Date(value);
+  if (Number.isNaN(dateObj.getTime())) return { date: String(value), time: "" };
+  return {
+    date: dateObj.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    time: dateObj.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+}
 
 function getInitials(name) {
   if (!name || name === "Unassigned") return "";
   return name
     .split(" ")
+    .filter(Boolean)
     .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
 }
 
+function getAvatarColor(name) {
+  if (!name || name === "Unassigned") return "bg-slate-200";
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash + name.charCodeAt(i)) % AVATAR_PALETTE.length;
+  }
+  return AVATAR_PALETTE[hash];
+}
+
+function TicketFormModal({ ticket, isAdmin, onClose, onSaved }) {
+  const [form, setForm] = useState(() => ({
+    subject: ticket?.subject || "",
+    description: ticket?.description || "",
+    category: ticket?.category || "General",
+    priority: ticket?.priority || "Medium",
+    status: ticket?.status || "Open",
+    assigned_to: ticket?.assigned_to || "Unassigned",
+    attachment_name: ticket?.attachment_name || null,
+    attachment_data: ticket?.attachment_data || null,
+  }));
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function handleFileChange(e) {
+    setFormError("");
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (
+      !file.type.startsWith("image/") &&
+      file.type !== "application/pdf"
+    ) {
+      setFormError("Only image files (PNG, JPG, WebP) or PDFs are supported.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setFormError("Attachment size must be 2 MB or smaller.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((prev) => ({
+        ...prev,
+        attachment_name: file.name,
+        attachment_data: reader.result,
+      }));
+    };
+    reader.onerror = () => {
+      setFormError("Could not read the selected file.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleRemoveAttachment() {
+    setForm((prev) => ({
+      ...prev,
+      attachment_name: null,
+      attachment_data: null,
+    }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setFormError("");
+    if (form.subject.trim().length < 3) {
+      setFormError("Subject must be at least 3 characters.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        subject: form.subject.trim(),
+        description: form.description.trim(),
+        category: form.category,
+        priority: form.priority,
+        attachment_name: form.attachment_name,
+        attachment_data: form.attachment_data,
+        ...(isAdmin
+          ? {
+              status: form.status,
+              assigned_to: form.assigned_to.trim() || "Unassigned",
+            }
+          : {}),
+      };
+
+      if (ticket) {
+        const data = await updateTicket(ticket.id, payload);
+        onSaved(data.ticket, true);
+      } else {
+        const data = await createTicket(payload);
+        onSaved(data.ticket, false);
+      }
+    } catch (err) {
+      setFormError(err.message || "Could not save ticket.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ticket-modal-title"
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h2
+            id="ticket-modal-title"
+            className="text-lg font-bold text-slate-900"
+          >
+            {ticket
+              ? `Edit Ticket ${formatTicketCode(ticket.id)}`
+              : "Create New Ticket"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100"
+          >
+            Close
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <Alert type="error">{formError}</Alert>
+
+          <div>
+            <label
+              htmlFor="ticket-subject"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Subject
+            </label>
+            <input
+              id="ticket-subject"
+              type="text"
+              required
+              value={form.subject}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, subject: e.target.value }))
+              }
+              placeholder="Brief summary of the issue"
+              className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="ticket-description"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Description
+            </label>
+            <textarea
+              id="ticket-description"
+              rows={3}
+              value={form.description}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, description: e.target.value }))
+              }
+              placeholder="Add helpful context or steps to reproduce..."
+              className="mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="ticket-category"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Category
+              </label>
+              <select
+                id="ticket-category"
+                value={form.category}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, category: e.target.value }))
+                }
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-600 focus:outline-none"
+              >
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="ticket-priority"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Priority
+              </label>
+              <select
+                id="ticket-priority"
+                value={form.priority}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, priority: e.target.value }))
+                }
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-600 focus:outline-none"
+              >
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="ticket-status"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Status{" "}
+                {!isAdmin && (
+                  <span className="font-normal text-slate-400">
+                    (Admin only)
+                  </span>
+                )}
+              </label>
+              <select
+                id="ticket-status"
+                value={form.status}
+                disabled={!isAdmin}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, status: e.target.value }))
+                }
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+              >
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="ticket-assignee"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Assigned To{" "}
+                {!isAdmin && (
+                  <span className="font-normal text-slate-400">
+                    (Admin only)
+                  </span>
+                )}
+              </label>
+              <input
+                id="ticket-assignee"
+                type="text"
+                value={form.assigned_to}
+                disabled={!isAdmin}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    assigned_to: e.target.value,
+                  }))
+                }
+                placeholder="Unassigned"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="ticket-attachment"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              Attachment{" "}
+              <span className="font-normal text-slate-400">
+                (Optional · Image or PDF, max 2 MB)
+              </span>
+            </label>
+
+            {form.attachment_name ? (
+              <div className="mt-1.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <span className="truncate font-medium text-slate-700">
+                  {form.attachment_name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveAttachment}
+                  className="shrink-0 cursor-pointer font-semibold text-rose-600 hover:text-rose-700"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <input
+                id="ticket-attachment"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleFileChange}
+                className="mt-1.5 block w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving
+                ? "Saving..."
+                : ticket
+                  ? "Save Changes"
+                  : "Create Ticket"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function Tickets() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { search = "" } = useOutletContext() ?? {};
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
   const [activeTab, setActiveTab] = useState("All");
   const [sortBy, setSortBy] = useState("lastUpdated");
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
 
-  // Sidebar filter form state & applied filters
   const [draftFilters, setDraftFilters] = useState({
     status: "All Statuses",
     priority: "All Priorities",
     assignee: "All Assignees",
-    dateRange: "Last 7 days",
+    dateRange: "All time",
   });
-  const [appliedFilters, setAppliedFilters] = useState(draftFilters);
+  const [appliedFilters, setAppliedFilters] = useState(() => ({
+    status: "All Statuses",
+    priority: "All Priorities",
+    assignee: "All Assignees",
+    dateRange: "All time",
+    cutoffTimestamp: Date.now(),
+  }));
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingTicket, setEditingTicket] = useState(null);
+  const isNewQueryOpen = searchParams.get("new") === "1";
+  const isModalVisible = modalOpen || isNewQueryOpen;
+  const activeEditingTicket = isNewQueryOpen ? null : editingTicket;
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadTickets() {
+      setLoading(true);
+      setErrorMessage("");
+      try {
+        const data = await fetchTickets();
+        if (!ignore) {
+          setTickets(data.tickets ?? []);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setErrorMessage(err.message || "Failed to load tickets");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+    loadTickets();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const counts = useMemo(() => {
     const summary = {
@@ -71,12 +487,15 @@ export default function Tickets() {
   }, [tickets]);
 
   const assignees = useMemo(() => {
-    const names = Array.from(new Set(tickets.map((t) => t.assignedTo)));
+    const names = Array.from(
+      new Set(tickets.map((t) => t.assigned_to || "Unassigned"))
+    );
     return ["All Assignees", ...names];
   }, [tickets]);
 
   const filteredTickets = useMemo(() => {
     const q = search.trim().toLowerCase();
+
     const list = tickets.filter((ticket) => {
       if (activeTab !== "All" && ticket.status !== activeTab) return false;
       if (
@@ -93,15 +512,28 @@ export default function Tickets() {
       }
       if (
         appliedFilters.assignee !== "All Assignees" &&
-        ticket.assignedTo !== appliedFilters.assignee
+        (ticket.assigned_to || "Unassigned") !== appliedFilters.assignee
       ) {
         return false;
       }
+      if (appliedFilters.dateRange !== "All time" && ticket.created_at) {
+        const createdMs = new Date(ticket.created_at).getTime();
+        const days = appliedFilters.dateRange === "Last 7 days" ? 7 : 30;
+        if (
+          appliedFilters.cutoffTimestamp - createdMs >
+          days * 24 * 60 * 60 * 1000
+        ) {
+          return false;
+        }
+      }
       if (q) {
+        const code = formatTicketCode(ticket.id).toLowerCase();
         const matches =
-          ticket.id.toLowerCase().includes(q) ||
+          code.includes(q) ||
           ticket.subject.toLowerCase().includes(q) ||
-          ticket.assignedTo.toLowerCase().includes(q);
+          (ticket.category || "").toLowerCase().includes(q) ||
+          (ticket.description || "").toLowerCase().includes(q) ||
+          (ticket.assigned_to || "").toLowerCase().includes(q);
         if (!matches) return false;
       }
       return true;
@@ -112,9 +544,9 @@ export default function Tickets() {
         return PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
       }
       if (sortBy === "createdAt") {
-        return a.sortKey - b.sortKey;
+        return new Date(b.created_at) - new Date(a.created_at);
       }
-      return b.sortKey - a.sortKey;
+      return new Date(b.updated_at) - new Date(a.updated_at);
     });
   }, [tickets, activeTab, appliedFilters, search, sortBy]);
 
@@ -126,6 +558,70 @@ export default function Tickets() {
   const allOnPageSelected =
     pageTickets.length > 0 &&
     pageTickets.every((ticket) => selectedIds.includes(ticket.id));
+
+  function closeModal() {
+    setModalOpen(false);
+    setEditingTicket(null);
+    if (isNewQueryOpen) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("new");
+      setSearchParams(next, { replace: true });
+    }
+  }
+
+  function openCreateModal() {
+    setEditingTicket(null);
+    setModalOpen(true);
+  }
+
+  function openEditModal(ticket) {
+    if (isNewQueryOpen) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("new");
+      setSearchParams(next, { replace: true });
+    }
+    setEditingTicket(ticket);
+    setModalOpen(true);
+  }
+
+  function handleTicketSaved(savedTicket, isEdit) {
+    setErrorMessage("");
+    if (isEdit) {
+      setTickets((prev) =>
+        prev.map((item) => (item.id === savedTicket.id ? savedTicket : item))
+      );
+      setSuccessMessage(
+        `Updated ${formatTicketCode(savedTicket.id)} successfully.`
+      );
+    } else {
+      setTickets((prev) => [savedTicket, ...prev]);
+      setSuccessMessage(
+        `Created ${formatTicketCode(savedTicket.id)} successfully.`
+      );
+    }
+    closeModal();
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      await deleteTicket(deleteTarget.id);
+      setTickets((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
+      setSuccessMessage(
+        `Deleted ${formatTicketCode(deleteTarget.id)} successfully.`
+      );
+      setDeleteTarget(null);
+    } catch (err) {
+      setErrorMessage(err.message || "Could not delete ticket.");
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   function toggleSelectAll() {
     if (allOnPageSelected) {
@@ -144,21 +640,38 @@ export default function Tickets() {
     );
   }
 
-  function handleBulkStatusChange(nextStatus) {
+  async function handleBulkStatusChange(nextStatus) {
     if (!nextStatus || selectedIds.length === 0) return;
-    setTickets((prev) =>
-      prev.map((ticket) =>
-        selectedIds.includes(ticket.id)
-          ? { ...ticket, status: nextStatus }
-          : ticket
-      )
-    );
-    setSelectedIds([]);
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const data = await bulkUpdateTicketStatus(selectedIds, nextStatus);
+      setTickets(data.tickets ?? []);
+      setSuccessMessage(
+        `Updated ${selectedIds.length} ticket(s) to ${nextStatus}.`
+      );
+      setSelectedIds([]);
+    } catch (err) {
+      setErrorMessage(err.message || "Failed to update selected tickets.");
+    }
   }
 
   function handleApplyFilters(e) {
     e.preventDefault();
-    setAppliedFilters(draftFilters);
+    setAppliedFilters({ ...draftFilters, cutoffTimestamp: Date.now() });
+    setPage(1);
+  }
+
+  function handleResetFilters() {
+    const reset = {
+      status: "All Statuses",
+      priority: "All Priorities",
+      assignee: "All Assignees",
+      dateRange: "All time",
+    };
+    setDraftFilters(reset);
+    setAppliedFilters({ ...reset, cutoffTimestamp: Date.now() });
+    setActiveTab("All");
     setPage(1);
   }
 
@@ -173,28 +686,26 @@ export default function Tickets() {
     {
       label: "Total Tickets",
       value: counts.All,
-      delta: counts.All ? "↑ 20%" : "0%",
       badgeClass: "bg-brand-50 text-brand-600",
     },
     {
       label: "Open Tickets",
       value: counts.Open,
-      delta: counts.Open ? "↑ 14%" : "0%",
       badgeClass: "bg-blue-50 text-brand-600",
     },
     {
       label: "Resolved Tickets",
       value: counts.Resolved,
-      delta: counts.Resolved ? "↑ 27%" : "0%",
       badgeClass: "bg-emerald-50 text-emerald-600",
     },
     {
-      label: "Avg. Response Time",
-      value: counts.All ? "2h 36m" : "—",
-      delta: counts.All ? "↓ 32%" : "0%",
+      label: "Closed Tickets",
+      value: counts.Closed,
       badgeClass: "bg-violet-50 text-violet-600",
     },
   ];
+
+  const colCount = isAdmin ? 9 : 8;
 
   return (
     <div className="space-y-5">
@@ -227,12 +738,16 @@ export default function Tickets() {
 
         <button
           type="button"
+          onClick={openCreateModal}
           className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-700"
         >
           <span>+</span>
           <span>Create New Ticket</span>
         </button>
       </div>
+
+      <Alert type="error">{errorMessage}</Alert>
+      <Alert type="success">{successMessage}</Alert>
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -273,23 +788,29 @@ export default function Tickets() {
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
               <div className="flex items-center gap-2">
-                <select
-                  aria-label="Bulk Actions"
-                  value=""
-                  disabled={selectedIds.length === 0}
-                  onChange={(e) => handleBulkStatusChange(e.target.value)}
-                  className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <option value="">
-                    {selectedIds.length > 0
-                      ? `Bulk Actions (${selectedIds.length})`
-                      : "Bulk Actions"}
-                  </option>
-                  <option value="Open">Mark Open</option>
-                  <option value="In Progress">Mark In Progress</option>
-                  <option value="Resolved">Mark Resolved</option>
-                  <option value="Closed">Mark Closed</option>
-                </select>
+                {isAdmin ? (
+                  <select
+                    aria-label="Bulk Actions"
+                    value=""
+                    disabled={selectedIds.length === 0}
+                    onChange={(e) => handleBulkStatusChange(e.target.value)}
+                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="">
+                      {selectedIds.length > 0
+                        ? `Bulk Actions (${selectedIds.length})`
+                        : "Bulk Actions"}
+                    </option>
+                    <option value="Open">Mark Open</option>
+                    <option value="In Progress">Mark In Progress</option>
+                    <option value="Resolved">Mark Resolved</option>
+                    <option value="Closed">Mark Closed</option>
+                  </select>
+                ) : (
+                  <span className="text-xs font-semibold text-slate-600">
+                    My Tickets
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -312,140 +833,187 @@ export default function Tickets() {
               <table className="w-full min-w-[780px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                    <th className="w-10 px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={allOnPageSelected}
-                        onChange={toggleSelectAll}
-                        aria-label="Select all tickets on this page"
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                      />
-                    </th>
-                    <th className="py-3 pr-3">ID</th>
+                    {isAdmin && (
+                      <th className="w-10 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={allOnPageSelected}
+                          onChange={toggleSelectAll}
+                          aria-label="Select all tickets on this page"
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                        />
+                      </th>
+                    )}
+                    <th className={`py-3 pr-3 ${isAdmin ? "" : "pl-4"}`}>ID</th>
                     <th className="py-3 pr-3">Subject</th>
                     <th className="py-3 pr-3">Priority</th>
                     <th className="py-3 pr-3">Status</th>
                     <th className="py-3 pr-3">Assigned To</th>
                     <th className="py-3 pr-3">Created At</th>
                     <th className="py-3 pr-3">Last Updated</th>
-                    <th className="w-10 px-3 py-3 text-right" />
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {pageTickets.map((ticket) => {
-                    const isSelected = selectedIds.includes(ticket.id);
-                    const initials = getInitials(ticket.assignedTo);
-                    const avatarColor =
-                      AVATAR_COLORS[ticket.assignedTo] || "bg-slate-200";
-
-                    return (
-                      <tr
-                        key={ticket.id}
-                        className={`transition-colors hover:bg-slate-50/70 ${
-                          isSelected ? "bg-brand-50/30" : ""
-                        }`}
-                      >
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleRow(ticket.id)}
-                            aria-label={`Select ${ticket.id}`}
-                            className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                          />
-                        </td>
-                        <td className="py-3 pr-3 font-medium whitespace-nowrap text-slate-600">
-                          {ticket.id}
-                        </td>
-                        <td className="max-w-[220px] py-3 pr-3">
-                          <p className="truncate font-semibold text-slate-900">
-                            {ticket.subject}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                            {ticket.excerpt}
-                          </p>
-                        </td>
-                        <td className="py-3 pr-3 whitespace-nowrap">
-                          <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${PRIORITY_STYLES[ticket.priority]}`}
-                          >
-                            {ticket.priority}
-                          </span>
-                        </td>
-                        <td className="py-3 pr-3 whitespace-nowrap">
-                          <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLES[ticket.status]}`}
-                          >
-                            {ticket.status}
-                          </span>
-                        </td>
-                        <td className="py-3 pr-3 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            {initials ? (
-                              <span
-                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${avatarColor}`}
-                              >
-                                {initials}
-                              </span>
-                            ) : (
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">
-                                <svg
-                                  className="h-3.5 w-3.5"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  aria-hidden="true"
-                                >
-                                  <circle cx="12" cy="8" r="4" />
-                                  <path d="M20 21a8 8 0 1 0-16 0" />
-                                </svg>
-                              </span>
-                            )}
-                            <span
-                              className={
-                                initials
-                                  ? "font-medium text-slate-700"
-                                  : "text-slate-400"
-                              }
-                            >
-                              {ticket.assignedTo}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="py-3 pr-3 whitespace-nowrap text-slate-600">
-                          <p>{ticket.createdDate}</p>
-                          <p className="text-[10px] text-slate-400">
-                            {ticket.createdTime}
-                          </p>
-                        </td>
-                        <td className="py-3 pr-3 whitespace-nowrap text-slate-600">
-                          <p>{ticket.updatedDate}</p>
-                          <p className="text-[10px] text-slate-400">
-                            {ticket.updatedTime}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <button
-                            type="button"
-                            aria-label={`Actions for ${ticket.id}`}
-                            className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                          >
-                            &bull;&bull;&bull;
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-
-                  {pageTickets.length === 0 && (
+                  {loading && (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={colCount}
+                        className="py-12 text-center text-xs text-slate-500"
+                      >
+                        Loading tickets...
+                      </td>
+                    </tr>
+                  )}
+
+                  {!loading &&
+                    pageTickets.map((ticket) => {
+                      const isSelected = selectedIds.includes(ticket.id);
+                      const assignee = ticket.assigned_to || "Unassigned";
+                      const initials = getInitials(assignee);
+                      const avatarColor = getAvatarColor(assignee);
+                      const created = formatDateParts(ticket.created_at);
+                      const updated = formatDateParts(ticket.updated_at);
+
+                      return (
+                        <tr
+                          key={ticket.id}
+                          className={`transition-colors hover:bg-slate-50/70 ${
+                            isSelected ? "bg-brand-50/30" : ""
+                          }`}
+                        >
+                          {isAdmin && (
+                            <td className="px-4 py-3">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleRow(ticket.id)}
+                                aria-label={`Select ${formatTicketCode(ticket.id)}`}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                              />
+                            </td>
+                          )}
+                          <td
+                            className={`py-3 pr-3 font-medium whitespace-nowrap text-slate-600 ${
+                              isAdmin ? "" : "pl-4"
+                            }`}
+                          >
+                            {formatTicketCode(ticket.id)}
+                          </td>
+                          <td className="max-w-[240px] py-3 pr-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(ticket)}
+                              className="cursor-pointer truncate text-left font-semibold text-slate-900 hover:text-brand-600"
+                            >
+                              {ticket.subject}
+                            </button>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                {ticket.category || "General"}
+                              </span>
+                              {ticket.attachment_name &&
+                                ticket.attachment_data && (
+                                  <a
+                                    href={ticket.attachment_data}
+                                    download={ticket.attachment_name}
+                                    className="truncate text-[10px] font-medium text-brand-600 hover:underline"
+                                  >
+                                    Attachment: {ticket.attachment_name}
+                                  </a>
+                                )}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-3 whitespace-nowrap">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${PRIORITY_STYLES[ticket.priority]}`}
+                            >
+                              {ticket.priority}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-3 whitespace-nowrap">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLES[ticket.status]}`}
+                            >
+                              {ticket.status}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-3 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              {initials ? (
+                                <span
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${avatarColor}`}
+                                >
+                                  {initials}
+                                </span>
+                              ) : (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">
+                                  <svg
+                                    className="h-3.5 w-3.5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    aria-hidden="true"
+                                  >
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M20 21a8 8 0 1 0-16 0" />
+                                  </svg>
+                                </span>
+                              )}
+                              <span
+                                className={
+                                  initials
+                                    ? "font-medium text-slate-700"
+                                    : "text-slate-400"
+                                }
+                              >
+                                {assignee}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 pr-3 whitespace-nowrap text-slate-600">
+                            <p>{created.date}</p>
+                            <p className="text-[10px] text-slate-400">
+                              {created.time}
+                            </p>
+                          </td>
+                          <td className="py-3 pr-3 whitespace-nowrap text-slate-600">
+                            <p>{updated.date}</p>
+                            <p className="text-[10px] text-slate-400">
+                              {updated.time}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(ticket)}
+                                className="cursor-pointer rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(ticket)}
+                                className="cursor-pointer rounded-md border border-rose-200 px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                  {!loading && pageTickets.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={colCount}
                         className="py-12 text-center text-xs text-slate-500"
                       >
                         {tickets.length === 0
-                          ? "No tickets yet."
+                          ? "No tickets yet. Click + Create New Ticket to add one."
                           : "No tickets match your current filters."}
                       </td>
                     </tr>
@@ -526,14 +1094,6 @@ export default function Tickets() {
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      {item.delta}
-                    </span>
-                    <p className="mt-0.5 text-[10px] text-slate-400">
-                      vs. last 7 days
-                    </p>
-                  </div>
                 </div>
               ))}
             </div>
@@ -541,7 +1101,18 @@ export default function Tickets() {
 
           {/* Filter Tickets */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h2 className="text-sm font-bold text-slate-900">Filter Tickets</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Filter Tickets
+              </h2>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="cursor-pointer text-[11px] font-medium text-brand-600 hover:text-brand-700"
+              >
+                Reset
+              </button>
+            </div>
             <form onSubmit={handleApplyFilters} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600">
@@ -620,9 +1191,9 @@ export default function Tickets() {
                   }
                   className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-brand-600 focus:outline-none"
                 >
+                  <option>All time</option>
                   <option>Last 7 days</option>
                   <option>Last 30 days</option>
-                  <option>All time</option>
                 </select>
               </div>
 
@@ -648,6 +1219,57 @@ export default function Tickets() {
           </section>
         </aside>
       </div>
+
+      {/* Create / Edit Ticket Modal */}
+      {isModalVisible && (
+        <TicketFormModal
+          key={activeEditingTicket ? activeEditingTicket.id : "new"}
+          ticket={activeEditingTicket}
+          isAdmin={isAdmin}
+          onClose={closeModal}
+          onSaved={handleTicketSaved}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-modal-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+            <h2
+              id="delete-modal-title"
+              className="text-base font-bold text-slate-900"
+            >
+              Delete {formatTicketCode(deleteTarget.id)}?
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              This will permanently delete &ldquo;{deleteTarget.subject}
+              &rdquo;. This action cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deleting ? "Deleting..." : "Delete Ticket"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
