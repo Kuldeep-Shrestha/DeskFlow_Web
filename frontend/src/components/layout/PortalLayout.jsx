@@ -144,7 +144,7 @@ export default function PortalLayout() {
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col justify-between bg-brand-700 px-4 py-6 text-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto bg-brand-700 px-4 py-6 text-white lg:flex">
         <div>
           <Link
             to="/"
@@ -175,7 +175,7 @@ export default function PortalLayout() {
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" x2="9" y1="12" y2="12" />
           </svg>
-          <span>Sign out</span>
+          <span>Log out</span>
         </button>
       </aside>
 
@@ -211,7 +211,7 @@ export default function PortalLayout() {
               onClick={handleLogout}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-blue-100 hover:bg-white/10"
             >
-              <span>Sign out</span>
+              <span>Log out</span>
             </button>
           </aside>
         </div>
