@@ -8,7 +8,7 @@ const sidebarItems = [
   { id: "tickets", label: "Tickets", to: "/tickets" },
   { id: "new-ticket", label: "New Ticket", to: "/tickets?new=1" },
   { id: "announcements", label: "Announcements" },
-  { id: "users", label: "Users" },
+  { id: "users", label: "Users", to: "/users", roles: ["admin"] },
   { id: "settings", label: "Settings" },
 ];
 
@@ -79,10 +79,14 @@ function SidebarIcon({ id }) {
   );
 }
 
-function SidebarNav({ onNavigate }) {
+function SidebarNav({ role, onNavigate }) {
+  const visibleItems = sidebarItems.filter(
+    (item) => !item.roles || item.roles.includes(role)
+  );
+
   return (
     <nav className="mt-8 space-y-1">
-      {sidebarItems.map((item) =>
+      {visibleItems.map((item) =>
         item.to && !item.to.includes("?") ? (
           <NavLink
             key={item.id}
@@ -153,7 +157,7 @@ export default function PortalLayout() {
             <DeskFlowLogo className="h-6 w-6 text-white" />
             <span>DeskFlow</span>
           </Link>
-          <SidebarNav />
+          <SidebarNav role={user?.role} />
         </div>
 
         <button
@@ -204,7 +208,10 @@ export default function PortalLayout() {
                   Close
                 </button>
               </div>
-              <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
+              <SidebarNav
+                role={user?.role}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </div>
             <button
               type="button"

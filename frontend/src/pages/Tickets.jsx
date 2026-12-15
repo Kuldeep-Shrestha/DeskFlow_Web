@@ -10,6 +10,7 @@ import {
   fetchTickets,
   updateTicket,
 } from "../api/tickets";
+import { fetchUsers } from "../api/users";
 
 const CATEGORIES = [
   "General",
@@ -85,7 +86,7 @@ function getAvatarColor(name) {
   return AVATAR_PALETTE[hash];
 }
 
-function TicketFormModal({ ticket, isAdmin, onClose, onSaved }) {
+function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
   const [form, setForm] = useState(() => ({
     subject: ticket?.subject || "",
     description: ticket?.description || "",
@@ -335,20 +336,48 @@ function TicketFormModal({ ticket, isAdmin, onClose, onSaved }) {
                   </span>
                 )}
               </label>
-              <input
-                id="ticket-assignee"
-                type="text"
-                value={form.assigned_to}
-                disabled={!isAdmin}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    assigned_to: e.target.value,
-                  }))
-                }
-                placeholder="Unassigned"
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
-              />
+              {isAdmin ? (
+                <>
+                  <select
+                    id="ticket-assignee"
+                    value={form.assigned_to}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        assigned_to: e.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-600 focus:outline-none"
+                  >
+                    <option value="Unassigned">Unassigned</option>
+                    {leaders.map((leader) => (
+                      <option key={leader.id} value={leader.name}>
+                        {leader.name}
+                      </option>
+                    ))}
+                    {form.assigned_to !== "Unassigned" &&
+                      !leaders.some((l) => l.name === form.assigned_to) && (
+                        <option value={form.assigned_to}>
+                          {form.assigned_to}
+                        </option>
+                      )}
+                  </select>
+                  {leaders.length === 0 && (
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      No leaders available yet. Promote a user to leader to
+                      assign tickets.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <input
+                  id="ticket-assignee"
+                  type="text"
+                  value={form.assigned_to}
+                  disabled
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              )}
             </div>
           </div>
 
@@ -412,6 +441,7 @@ export default function Tickets() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [tickets, setTickets] = useState([]);
+  const [leaders, setLeaders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -470,6 +500,29 @@ export default function Tickets() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    let ignore = false;
+    async function loadLeaders() {
+      try {
+        const data = await fetchUsers();
+        if (!ignore) {
+          setLeaders(
+            (data.users ?? []).filter((account) => account.role === "leader")
+          );
+        }
+      } catch {
+        if (!ignore) {
+          setLeaders([]);
+        }
+      }
+    }
+    loadLeaders();
+    return () => {
+      ignore = true;
+    };
+  }, [isAdmin]);
+
   const counts = useMemo(() => {
     const summary = {
       All: tickets.length,
@@ -487,11 +540,12 @@ export default function Tickets() {
   }, [tickets]);
 
   const assignees = useMemo(() => {
-    const names = Array.from(
-      new Set(tickets.map((t) => t.assigned_to || "Unassigned"))
-    );
-    return ["All Assignees", ...names];
-  }, [tickets]);
+    const names = new Set(tickets.map((t) => t.assigned_to || "Unassigned"));
+    if (isAdmin) {
+      leaders.forEach((leader) => names.add(leader.name));
+    }
+    return ["All Assignees", ...Array.from(names)];
+  }, [tickets, isAdmin, leaders]);
 
   const filteredTickets = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1226,6 +1280,7 @@ export default function Tickets() {
           key={activeEditingTicket ? activeEditingTicket.id : "new"}
           ticket={activeEditingTicket}
           isAdmin={isAdmin}
+          leaders={leaders}
           onClose={closeModal}
           onSaved={handleTicketSaved}
         />

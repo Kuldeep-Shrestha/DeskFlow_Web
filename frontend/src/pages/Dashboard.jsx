@@ -18,7 +18,7 @@ const STATUS_STYLES = {
 
 const quickActions = [
   { label: "Create New Ticket", to: "/tickets?new=1" },
-  { label: "Manage Users" },
+  { label: "Manage Users", to: "/users", roles: ["admin"] },
   { label: "View Announcements" },
   { label: "Settings" },
 ];
@@ -418,7 +418,9 @@ export default function Dashboard() {
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-3">
           <h2 className="text-sm font-bold text-slate-900">Quick Actions</h2>
           <div className="mt-4 space-y-2.5">
-            {quickActions.map((action) =>
+            {quickActions
+              .filter((action) => !action.roles || action.roles.includes(user?.role))
+              .map((action) =>
               action.to ? (
                 <Link
                   key={action.label}
