@@ -25,6 +25,12 @@ export default function Footer() {
           <a href="/#features" className="hover:text-brand-600">
             Features
           </a>
+          <a href="/#use-cases" className="hover:text-brand-600">
+            Use cases
+          </a>
+          <a href="/#contact" className="hover:text-brand-600">
+            Contact
+          </a>
           <Link to="/login" className="hover:text-brand-600">
             Sign in
           </Link>

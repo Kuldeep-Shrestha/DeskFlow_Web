@@ -8,6 +8,8 @@ import { useAuth } from "../../hooks/useAuth";
 const navLinks = [
   { label: "Features", href: "/#features" },
   { label: "How it works", href: "/#how-it-works" },
+  { label: "Use cases", href: "/#use-cases" },
+  { label: "Contact", href: "/#contact" },
   { label: "Terms", to: "/terms" },
 ];
 

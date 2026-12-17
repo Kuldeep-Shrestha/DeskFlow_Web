@@ -239,7 +239,7 @@ export default function Features() {
                 <Button
                   as={Link}
                   to="/register"
-                  className="bg-white text-brand-700 hover:bg-blue-50 sm:min-w-44"
+                  className="border border-white/20 hover:bg-brand-500 sm:min-w-44"
                 >
                   Create Free Account
                 </Button>

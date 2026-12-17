@@ -67,7 +67,7 @@ export default function Hero() {
         </div>
 
         {/* DeskFlow Inbox UI Preview Image */}
-        <div className="mx-auto mt-12 max-w-4xl">
+        <div className="mx-auto mt-12 max-w-5xl">
           <img
             src={inboxPreview}
             alt="DeskFlow Unified Ticket Inbox preview"
