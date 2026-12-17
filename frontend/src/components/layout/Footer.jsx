@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Container from "./Container";
-import { DeskFlowLogo } from "../ui/Icons";
+import deskflowBrand from "../../assets/deskflow-brand.png";
 
 export default function Footer() {
   return (
@@ -9,12 +9,15 @@ export default function Footer() {
         <div className="flex flex-col gap-1.5">
           <Link
             to="/"
-            className="inline-flex w-fit items-center gap-2 text-base font-bold tracking-tight text-slate-900"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="inline-flex w-fit items-center"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-700 text-white">
-              <DeskFlowLogo className="h-4 w-4" />
-            </span>
-            <span>DeskFlow</span>
+            <img
+              src={deskflowBrand}
+              alt="DeskFlow"
+              draggable={false}
+              className="h-8 w-auto select-none"
+            />
           </Link>
           <p className="text-xs text-slate-500">
             Track, assign and resolve every customer request in one place.

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
-import { DeskFlowLogo } from "../ui/Icons";
+import deskflowBrand from "../../assets/deskflow-brand.png";
 import { useAuth } from "../../hooks/useAuth";
 
 const navLinks = [
@@ -29,12 +29,15 @@ export default function Navbar() {
       <Container className="flex h-16 items-center justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="inline-flex items-center"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 text-white">
-            <DeskFlowLogo className="h-5 w-5" />
-          </span>
-          <span>DeskFlow</span>
+          <img
+            src={deskflowBrand}
+            alt="DeskFlow"
+            draggable={false}
+            className="h-9 w-auto select-none"
+          />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">

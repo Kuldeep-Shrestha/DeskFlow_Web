@@ -1,18 +1,17 @@
 import { Link } from "react-router-dom";
 import Button from "../components/ui/Button";
-import { DeskFlowLogo } from "../components/ui/Icons";
+import deskflowBrand from "../assets/deskflow-brand.png";
 
 export default function Forbidden() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12 text-center">
-      <Link
-        to="/"
-        className="mb-8 inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900"
-      >
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 text-white">
-          <DeskFlowLogo className="h-5 w-5" />
-        </span>
-        <span>DeskFlow</span>
+      <Link to="/" className="mb-8 inline-flex items-center">
+        <img
+          src={deskflowBrand}
+          alt="DeskFlow"
+          draggable={false}
+          className="h-9 w-auto select-none"
+        />
       </Link>
 
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
