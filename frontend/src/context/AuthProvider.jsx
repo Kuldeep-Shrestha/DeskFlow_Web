@@ -60,8 +60,14 @@ export default function AuthProvider({ children }) {
     }
   }
 
+  function updateAuthUser(nextUser) {
+    setUser(nextUser);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, updateAuthUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
