@@ -25,3 +25,17 @@ export function fetchCurrentUser() {
     method: "GET",
   });
 }
+
+export function updateProfile({ name, email }) {
+  return apiRequest("/api/auth/profile", {
+    method: "PATCH",
+    body: { name, email },
+  });
+}
+
+export function changePassword({ currentPassword, newPassword }) {
+  return apiRequest("/api/auth/password", {
+    method: "PATCH",
+    body: { currentPassword, newPassword },
+  });
+}
