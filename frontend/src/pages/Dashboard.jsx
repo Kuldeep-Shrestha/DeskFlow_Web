@@ -20,7 +20,7 @@ const quickActions = [
   { label: "Create New Ticket", to: "/tickets?new=1" },
   { label: "Manage Users", to: "/users", roles: ["admin"] },
   { label: "View Announcements" },
-  { label: "Settings" },
+  { label: "Settings", to: "/settings" },
 ];
 
 const OVERVIEW_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
