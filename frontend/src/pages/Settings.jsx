@@ -187,7 +187,7 @@ export default function Settings() {
   const roleLabel = formatRoleLabel(user?.role);
 
   return (
-    <div className="space-y-5">
+    <div className="w-full space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
@@ -219,9 +219,9 @@ export default function Settings() {
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Profile, Password, Preferences */}
-        <div className="space-y-5 xl:col-span-8">
+        <div className="min-w-0 space-y-5 lg:col-span-8">
           {/* Profile Information */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div className="border-b border-slate-100 pb-4">
@@ -463,7 +463,7 @@ export default function Settings() {
         </div>
 
         {/* Right: Account Summary + Session */}
-        <aside className="space-y-5 xl:col-span-4">
+        <aside className="min-w-0 space-y-5 lg:col-span-4">
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">
               Account Overview
