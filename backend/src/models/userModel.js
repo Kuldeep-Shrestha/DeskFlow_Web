@@ -57,6 +57,33 @@ export async function findById(id) {
   return result.rows[0];
 }
 
+export async function findByIdWithPassword(id) {
+  const result = await pool.query("SELECT * FROM users WHERE id = $1", [id]);
+  return result.rows[0];
+}
+
+export async function updateUserProfile(id, name, email) {
+  const result = await pool.query(
+    `UPDATE users
+     SET name = $1, email = $2
+     WHERE id = $3
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [name, email, id]
+  );
+  return result.rows[0] || null;
+}
+
+export async function updateUserPassword(id, passwordHash) {
+  const result = await pool.query(
+    `UPDATE users
+     SET password_hash = $1
+     WHERE id = $2
+     RETURNING id`,
+    [passwordHash, id]
+  );
+  return result.rows[0] || null;
+}
+
 export async function getAllUsers() {
   const result = await pool.query(
     `SELECT ${PUBLIC_COLUMNS} FROM users ORDER BY created_at DESC, id DESC`
