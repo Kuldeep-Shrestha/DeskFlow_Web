@@ -8,6 +8,7 @@ import RoleRoutes from "./Routes/RoleRoutes";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
+import AdminUsers from "./pages/AdminUsers";
 import Forbidden from "./pages/Forbidden";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -54,7 +55,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/tickets" element={<Tickets />} />
             <Route element={<RoleRoutes allowedRoles={["admin"]} />}>
-              <Route path="/users" element={<Forbidden />} />
+              <Route path="/users" element={<AdminUsers />} />
             </Route>
           </Route>
         </Route>

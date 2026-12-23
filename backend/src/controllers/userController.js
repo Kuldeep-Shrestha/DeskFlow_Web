@@ -1,6 +1,10 @@
+import bcrypt from "bcryptjs";
 import { AppError } from "../utils/AppError.js";
+import { validateRegister } from "../utils/validator.js";
 import {
+  createUser,
   deleteUserById,
+  findByEmail,
   findById,
   getAllUsers,
   updateUserRole,
@@ -19,6 +23,29 @@ function parseId(rawId) {
 export async function listUsers(req, res) {
   const users = await getAllUsers();
   res.json({ users });
+}
+
+export async function createManagedUser(req, res) {
+  const error = validateRegister(req.body);
+  if (error) {
+    throw new AppError(error, 400);
+  }
+
+  const role = req.body?.role ?? "user";
+  if (!VALID_ROLES.includes(role)) {
+    throw new AppError("Role must be admin, leader, or user", 400);
+  }
+
+  const name = req.body.name.trim();
+  const email = req.body.email.trim().toLowerCase();
+  const existing = await findByEmail(email);
+  if (existing) {
+    throw new AppError("Email already registered", 409);
+  }
+
+  const passwordHash = await bcrypt.hash(req.body.password, 10);
+  const user = await createUser(name, email, passwordHash, role);
+  res.status(201).json({ message: "User created", user });
 }
 
 export async function changeUserRole(req, res) {

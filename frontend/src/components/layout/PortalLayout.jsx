@@ -6,7 +6,6 @@ import { useAuth } from "../../hooks/useAuth";
 const sidebarItems = [
   { id: "dashboard", label: "Dashboard", to: "/dashboard" },
   { id: "tickets", label: "Tickets", to: "/tickets" },
-  { id: "new-ticket", label: "New Ticket", to: "/tickets?new=1" },
   { id: "announcements", label: "Announcements" },
   { id: "users", label: "Users", to: "/users", roles: ["admin"] },
   { id: "settings", label: "Settings" },
@@ -44,15 +43,6 @@ function SidebarIcon({ id }) {
       </svg>
     );
   }
-  if (id === "new-ticket") {
-    return (
-      <svg {...props}>
-        <rect width="18" height="18" x="3" y="3" rx="2" />
-        <path d="M8 12h8" />
-        <path d="M12 8v8" />
-      </svg>
-    );
-  }
   if (id === "announcements") {
     return (
       <svg {...props}>
@@ -87,7 +77,7 @@ function SidebarNav({ role, onNavigate }) {
   return (
     <nav className="mt-8 space-y-1">
       {visibleItems.map((item) =>
-        item.to && !item.to.includes("?") ? (
+        item.to ? (
           <NavLink
             key={item.id}
             to={item.to}
@@ -103,16 +93,6 @@ function SidebarNav({ role, onNavigate }) {
             <SidebarIcon id={item.id} />
             <span>{item.label}</span>
           </NavLink>
-        ) : item.to ? (
-          <Link
-            key={item.id}
-            to={item.to}
-            onClick={onNavigate}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <SidebarIcon id={item.id} />
-            <span>{item.label}</span>
-          </Link>
         ) : (
           <button
             key={item.id}

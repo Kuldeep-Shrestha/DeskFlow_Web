@@ -6,6 +6,13 @@ export function fetchUsers() {
   });
 }
 
+export function createUser(payload) {
+  return apiRequest("/api/users", {
+    method: "POST",
+    body: payload,
+  });
+}
+
 export function updateUserRole(id, role) {
   return apiRequest(`/api/users/${id}/role`, {
     method: "PATCH",

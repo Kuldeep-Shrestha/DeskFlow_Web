@@ -33,11 +33,6 @@ function getGreeting() {
   return "Good evening";
 }
 
-function formatRole(role) {
-  if (!role) return "Member";
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
-
 function formatCreatedAt(value) {
   if (!value) return "Unavailable";
   const date = new Date(value);
@@ -228,8 +223,6 @@ export default function Dashboard() {
 
   const displayName = user?.name || "User";
   const firstName = displayName.split(" ")[0];
-  const displayRole = formatRole(user?.role);
-  const createdDisplay = formatCreatedAt(user?.created_at);
 
   const stats = useMemo(() => {
     const total = tickets.length;
@@ -301,43 +294,14 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Greeting + Required User Account Details */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {getGreeting()}, {firstName}!
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Here&apos;s what&apos;s happening with your helpdesk today.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs sm:grid-cols-3 sm:gap-6">
-          <div>
-            <p className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-              User Name
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-slate-900">
-              {displayName}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-              Role
-            </p>
-            <span className="mt-0.5 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
-              {displayRole}
-            </span>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-              Account Created
-            </p>
-            <p className="mt-0.5 text-sm font-medium text-slate-700">
-              {createdDisplay}
-            </p>
-          </div>
-        </div>
+      {/* Greeting */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          {getGreeting()}, {firstName}!
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Here&apos;s what&apos;s happening with your helpdesk today.
+        </p>
       </div>
 
       {/* KPI Cards */}
