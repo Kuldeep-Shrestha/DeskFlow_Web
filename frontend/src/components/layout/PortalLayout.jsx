@@ -8,7 +8,7 @@ const sidebarItems = [
   { id: "tickets", label: "Tickets", to: "/tickets" },
   { id: "announcements", label: "Announcements" },
   { id: "users", label: "Users", to: "/users", roles: ["admin"] },
-  { id: "settings", label: "Settings" },
+  { id: "settings", label: "Settings", to: "/settings" },
 ];
 
 function formatRole(role) {
