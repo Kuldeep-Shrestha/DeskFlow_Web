@@ -12,28 +12,6 @@ const ROLE_STYLES = {
   user: "bg-blue-50 text-brand-600",
 };
 
-const DEFAULT_PREFERENCES = {
-  defaultTicketsTab: "All",
-  ticketStatusAlerts: true,
-  assignmentAlerts: true,
-  announcementAlerts: true,
-  compactTables: false,
-};
-
-function getPreferenceStorageKey(userId) {
-  return `deskflow_preferences_${userId || "guest"}`;
-}
-
-function loadSavedPreferences(userId) {
-  try {
-    const raw = localStorage.getItem(getPreferenceStorageKey(userId));
-    if (!raw) return DEFAULT_PREFERENCES;
-    return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_PREFERENCES;
-  }
-}
-
 function formatRoleLabel(role) {
   if (!role) return "User";
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -88,11 +66,6 @@ export default function Settings() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState("");
-
-  const [preferences, setPreferences] = useState(() =>
-    loadSavedPreferences(user?.id)
-  );
-  const [prefSaved, setPrefSaved] = useState("");
 
   async function handleProfileSubmit(e) {
     e.preventDefault();
@@ -163,20 +136,6 @@ export default function Settings() {
     }
   }
 
-  function handleSavePreferences(e) {
-    e.preventDefault();
-    setPrefSaved("");
-    try {
-      localStorage.setItem(
-        getPreferenceStorageKey(user?.id),
-        JSON.stringify(preferences)
-      );
-      setPrefSaved("Workspace preferences saved for this device.");
-    } catch {
-      setPrefSaved("Could not save preferences in browser storage.");
-    }
-  }
-
   async function handleLogout() {
     await logout();
     navigate("/login", { replace: true });
@@ -211,8 +170,7 @@ export default function Settings() {
               Settings
             </h1>
             <p className="text-xs text-slate-500">
-              Manage your account profile, password security, and workspace
-              preferences.
+              Manage your account profile and password security.
             </p>
           </div>
         </div>
@@ -220,7 +178,7 @@ export default function Settings() {
 
       {/* Main Content Grid */}
       <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Profile, Password, Preferences */}
+        {/* Left: Profile & Password */}
         <div className="min-w-0 space-y-5 lg:col-span-8">
           {/* Profile Information */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
@@ -354,108 +312,6 @@ export default function Settings() {
               <div className="flex justify-end pt-1">
                 <Button type="submit" disabled={passwordSaving}>
                   {passwordSaving ? "Updating..." : "Update Password"}
-                </Button>
-              </div>
-            </form>
-          </section>
-
-          {/* Workspace Preferences */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
-            <div className="border-b border-slate-100 pb-4">
-              <h2 className="text-base font-bold text-slate-900">
-                Workspace Preferences
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Customize notification and helpdesk display preferences for this
-                browser.
-              </p>
-            </div>
-
-            <form onSubmit={handleSavePreferences} className="mt-4 space-y-4">
-              <Alert type="success">{prefSaved}</Alert>
-
-              <div>
-                <label
-                  htmlFor="pref-default-tab"
-                  className="block text-xs font-semibold text-slate-700"
-                >
-                  Default Tickets View
-                </label>
-                <select
-                  id="pref-default-tab"
-                  value={preferences.defaultTicketsTab}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      defaultTicketsTab: e.target.value,
-                    }))
-                  }
-                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-brand-600 focus:outline-none sm:max-w-xs"
-                >
-                  <option value="All">All Tickets</option>
-                  <option value="Open">Open Tickets</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Resolved">Resolved</option>
-                </select>
-              </div>
-
-              <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 px-4">
-                {[
-                  {
-                    key: "ticketStatusAlerts",
-                    title: "Ticket status updates",
-                    description:
-                      "Show alerts when a ticket changes status or priority.",
-                  },
-                  {
-                    key: "assignmentAlerts",
-                    title: "Ticket assignments",
-                    description:
-                      "Highlight updates when tickets are assigned to a team leader.",
-                  },
-                  {
-                    key: "announcementAlerts",
-                    title: "Workspace announcements",
-                    description:
-                      "Stay notified about team-wide DeskFlow announcements.",
-                  },
-                  {
-                    key: "compactTables",
-                    title: "Compact table spacing",
-                    description:
-                      "Prefer denser spacing when reviewing tickets and users.",
-                  },
-                ].map((item) => (
-                  <label
-                    key={item.key}
-                    className="flex cursor-pointer items-center justify-between gap-4 py-3.5"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-slate-900">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        {item.description}
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(preferences[item.key])}
-                      onChange={(e) =>
-                        setPreferences((prev) => ({
-                          ...prev,
-                          [item.key]: e.target.checked,
-                        }))
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                    />
-                  </label>
-                ))}
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <Button type="submit" variant="outline">
-                  Save Preferences
                 </Button>
               </div>
             </form>
