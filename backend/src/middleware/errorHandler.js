@@ -7,7 +7,7 @@ export function errorHandler(err, req, res, next) {
   if (err instanceof multer.MulterError) {
     const message =
       err.code === "LIMIT_FILE_SIZE"
-        ? "File size must be 2 MB or smaller"
+        ? "Uploaded file exceeds the maximum allowed size"
         : err.message || "File upload error";
     return res.status(400).json({ message });
   }
