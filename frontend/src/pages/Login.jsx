@@ -9,17 +9,28 @@ import { MailIcon } from "../components/ui/Icons";
 import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
+const REMEMBER_EMAIL_KEY = "deskflow_remembered_email";
+
+function loadRememberedEmail() {
+  try {
+    return localStorage.getItem(REMEMBER_EMAIL_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const registeredEmail = location.state?.email || "";
   const showRegisteredSuccess = Boolean(location.state?.registered);
+  const savedEmail = loadRememberedEmail();
 
   const [form, setForm] = useState({
-    email: registeredEmail,
+    email: registeredEmail || savedEmail,
     password: "",
-    remember: false,
+    remember: !registeredEmail && Boolean(savedEmail),
   });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -42,10 +53,21 @@ export default function Login() {
 
     setSubmitting(true);
     try {
+      const cleanEmail = form.email.trim();
       await login({
-        email: form.email.trim(),
+        email: cleanEmail,
         password: form.password,
+        remember: form.remember,
       });
+      try {
+        if (form.remember) {
+          localStorage.setItem(REMEMBER_EMAIL_KEY, cleanEmail);
+        } else {
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        }
+      } catch {
+        // Ignore storage errors (e.g. private browsing restrictions)
+      }
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setServerError(err.message || "Failed to sign in");
