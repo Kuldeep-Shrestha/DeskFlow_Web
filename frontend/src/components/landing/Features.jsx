@@ -1,16 +1,15 @@
 import { Link } from "react-router-dom";
 import Container from "../layout/Container";
 import Button from "../ui/Button";
-import FeatureCard from "./FeatureCard";
 
 const features = [
   {
     title: "Unified ticket inbox",
     description:
-      "Collect customer emails, web requests, and internal issues in one organized, searchable queue.",
+      "Collect support requests, web submissions, and internal issues in one organized, searchable queue.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -25,12 +24,12 @@ const features = [
     ),
   },
   {
-    title: "Smart priorities and assignment",
+    title: "Clear priorities and assignment",
     description:
-      "Tag urgency levels and route every ticket to the right agent so critical requests never slip.",
+      "Tag urgency levels and route every ticket to a team leader so critical requests never slip.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -46,12 +45,12 @@ const features = [
     ),
   },
   {
-    title: "Team announcements and updates",
+    title: "File attachments built in",
     description:
-      "Share status updates, internal handoff notes, and broadcast notices across your entire workspace.",
+      "Attach screenshots or PDF documents directly to tickets with type checks and instant download.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -60,18 +59,17 @@ const features = [
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
       </svg>
     ),
   },
   {
-    title: "Clear status tracking",
+    title: "Status tracking",
     description:
-      "Move tickets smoothly from Open to In Progress and Resolved with full conversation history.",
+      "Move tickets cleanly through Open, In Progress, Resolved, and Closed with bulk status updates for admins.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -88,10 +86,10 @@ const features = [
   {
     title: "Role-based access",
     description:
-      "Keep permissions clean across admins, agents, and users so everyone focuses on their own queue.",
+      "Separate permissions across admins, team leaders, and users so everyone sees what applies to them.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -108,12 +106,12 @@ const features = [
     ),
   },
   {
-    title: "Secure account sessions",
+    title: "Session & account security",
     description:
-      "Protected with hashed passwords, HTTP-only authentication cookies, and fast password recovery.",
+      "Protected with bcrypt password hashing, HTTP-only auth cookies, and profile management.",
     icon: (
       <svg
-        className="h-5 w-5"
+        className="h-4 w-4"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -131,21 +129,21 @@ const features = [
 const steps = [
   {
     step: "01",
-    title: "Capture every request",
+    title: "Submit the request",
     description:
-      "New support issues land automatically in your unified DeskFlow inbox with clear requester details.",
+      "Users log an issue with priority, category, and optional screenshots or PDF files.",
   },
   {
     step: "02",
-    title: "Prioritize and assign",
+    title: "Assign an owner",
     description:
-      "Set priority levels and assign owners in seconds so your team tackles urgent work first.",
+      "Admins triage incoming tickets, set status, and assign work directly to team leaders.",
   },
   {
     step: "03",
-    title: "Resolve and keep everyone updated",
+    title: "Track to resolution",
     description:
-      "Close tickets faster while keeping teammates and customers informed at every milestone.",
+      "Live dashboard counts and filterable queues keep requesters and admins aligned until closed.",
   },
 ];
 
@@ -154,11 +152,8 @@ export default function Features() {
     <>
       <section id="features" className="scroll-mt-16 py-16 sm:py-20">
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">
-              Features
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Everything your helpdesk needs
             </h2>
             <p className="mt-3 text-base text-slate-600">
@@ -167,14 +162,22 @@ export default function Features() {
             </p>
           </div>
 
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid overflow-hidden rounded-xl border-t border-l border-slate-200 bg-white sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => (
-              <FeatureCard
+              <div
                 key={feature.title}
-                icon={feature.icon}
-                title={feature.title}
-                description={feature.description}
-              />
+                className="border-r border-b border-slate-200 p-6"
+              >
+                <div className="inline-flex items-center gap-2 text-brand-600">
+                  {feature.icon}
+                  <h3 className="text-base font-semibold text-slate-900">
+                    {feature.title}
+                  </h3>
+                </div>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                  {feature.description}
+                </p>
+              </div>
             ))}
           </div>
         </Container>
@@ -182,28 +185,22 @@ export default function Features() {
 
       <section
         id="how-it-works"
-        className="scroll-mt-16 border-y border-slate-200/80 bg-slate-50/70 py-16 sm:py-20"
+        className="scroll-mt-16 border-y border-slate-200 bg-slate-50 py-16 sm:py-20"
       >
         <Container>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">
-              How it works
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               From inbox chaos to clear resolution
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
             {steps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-slate-200 bg-white p-6"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 text-xs font-bold text-white">
-                  {item.step}
-                </span>
-                <h3 className="mt-4 text-base font-bold text-slate-900">
+              <div key={item.step} className="border-t-2 border-brand-600 pt-5">
+                <p className="text-xs font-semibold tracking-wide text-brand-600">
+                  Step {item.step}
+                </p>
+                <h3 className="mt-2 text-base font-bold text-slate-900">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -217,41 +214,32 @@ export default function Features() {
 
       <section className="py-16 sm:py-20">
         <Container>
-          <div className="relative overflow-hidden rounded-3xl bg-brand-700 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/5"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-white/5"
-            />
-
-            <div className="relative z-10 mx-auto max-w-xl">
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Ready to delight your customers?
+          <div className="flex flex-col justify-between gap-6 rounded-2xl bg-brand-700 px-6 py-10 text-white sm:px-10 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Ready to organize your support queue?
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-blue-100/90 sm:text-base">
-                Create your DeskFlow workspace in seconds and bring every ticket
-                into one clear inbox.
+              <p className="mt-2 text-sm leading-relaxed text-blue-100 sm:text-base">
+                Create your DeskFlow workspace and bring every ticket into one
+                clear inbox.
               </p>
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                <Button
-                  as={Link}
-                  to="/register"
-                  className="border border-white/20 hover:bg-brand-500 sm:min-w-44"
-                >
-                  Create Free Account
-                </Button>
-                <Button
-                  as={Link}
-                  to="/login"
-                  variant="ghost"
-                  className="border border-white/25 text-white hover:bg-white/10"
-                >
-                  Sign In
-                </Button>
-              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <Button
+                as={Link}
+                to="/register"
+                className="border border-white/25 hover:bg-brand-500"
+              >
+                Create Free Account
+              </Button>
+              <Button
+                as={Link}
+                to="/login"
+                variant="ghost"
+                className="border border-white/30 text-white hover:bg-white/10"
+              >
+                Sign In
+              </Button>
             </div>
           </div>
         </Container>

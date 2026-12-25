@@ -528,32 +528,13 @@ export default function AdminUsers() {
     <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs">
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </span>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Users
-            </h1>
-            <p className="text-xs text-slate-500">
-              Manage team members, roles and access in one place.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Users
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Manage team members, roles and access in one place.
+          </p>
         </div>
 
         <button
@@ -871,21 +852,12 @@ export default function AdminUsers() {
               {summaryCards.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.badgeClass}`}
-                    >
-                      <span className="h-2.5 w-2.5 rounded-full bg-current" />
-                    </span>
-                    <div>
-                      <p className="text-[11px] text-slate-500">{item.label}</p>
-                      <p className="text-lg font-bold text-slate-900">
-                        {item.value}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="text-xs text-slate-600">{item.label}</p>
+                  <p className="text-base font-bold tabular-nums text-slate-900">
+                    {item.value}
+                  </p>
                 </div>
               ))}
             </div>

@@ -48,32 +48,28 @@ const sections = [
 export default function Terms() {
   return (
     <>
-      <section className="border-b border-slate-200/80 bg-linear-to-b from-brand-50/70 via-white to-white py-12 sm:py-16">
+      <section className="border-b border-slate-200 bg-white py-12 sm:py-14">
         <Container className="max-w-4xl">
-          <span className="inline-flex items-center rounded-full border border-brand-100 bg-brand-50 px-3.5 py-1 text-xs font-semibold text-brand-700">
-            Legal &amp; Terms
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Terms and Conditions
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
             Please read these terms carefully before creating a DeskFlow account
             or managing support workflows on the platform.
           </p>
-          <p className="mt-4 text-xs font-medium text-slate-500">
+          <p className="mt-3 text-xs font-medium text-slate-500">
             Last updated: December 12, 2026
           </p>
         </Container>
       </section>
 
-      <section className="py-12 sm:py-16">
+      <section className="py-12 sm:py-14">
         <Container className="max-w-4xl">
-          <div className="grid gap-8 lg:grid-cols-12">
-            {/* Quick navigation */}
+          <div className="grid gap-10 lg:grid-cols-12">
             <aside className="lg:col-span-4">
-              <div className="sticky top-24 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+              <div className="sticky top-24 border-l border-slate-200 pl-4">
                 <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                  On this page
+                  Sections
                 </h2>
                 <nav className="mt-3 flex flex-col gap-2">
                   {sections.map((section) => (
@@ -89,9 +85,8 @@ export default function Terms() {
               </div>
             </aside>
 
-            {/* Terms content */}
             <div className="lg:col-span-8">
-              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-6 py-2 shadow-2xs sm:px-8">
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
                 {sections.map((section) => (
                   <article
                     key={section.id}
@@ -108,15 +103,16 @@ export default function Terms() {
                 ))}
               </div>
 
-              <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    Ready to continue?
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    Return to registration or explore the DeskFlow home page.
-                  </p>
-                </div>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">
+                <p className="text-xs text-slate-500">
+                  Questions? Email{" "}
+                  <a
+                    href="mailto:support@deskflow.app"
+                    className="font-medium text-brand-600 hover:underline"
+                  >
+                    support@deskflow.app
+                  </a>
+                </p>
                 <div className="flex flex-wrap gap-2.5">
                   <Button as={Link} to="/register">
                     Back to Sign Up

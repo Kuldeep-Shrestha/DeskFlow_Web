@@ -795,29 +795,13 @@ export default function Tickets() {
     <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-xs">
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-            </svg>
-          </span>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Tickets
-            </h1>
-            <p className="text-xs text-slate-500">
-              Manage and track all support tickets in one place.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Tickets
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Manage and track all support tickets in one place.
+          </p>
         </div>
 
         <button
@@ -1174,21 +1158,12 @@ export default function Tickets() {
               {summaryCards.map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.badgeClass}`}
-                    >
-                      <span className="h-2.5 w-2.5 rounded-full bg-current" />
-                    </span>
-                    <div>
-                      <p className="text-[11px] text-slate-500">{item.label}</p>
-                      <p className="text-lg font-bold text-slate-900">
-                        {item.value}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="text-xs text-slate-600">{item.label}</p>
+                  <p className="text-base font-bold tabular-nums text-slate-900">
+                    {item.value}
+                  </p>
                 </div>
               ))}
             </div>

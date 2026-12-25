@@ -319,21 +319,10 @@ export default function Dashboard() {
             key={card.label}
             className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  {card.label}
-                </p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900">
-                  {card.value}
-                </p>
-              </div>
-              <span
-                className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.badgeClass}`}
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-current" />
-              </span>
-            </div>
+            <p className="text-xs font-medium text-slate-500">{card.label}</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
+              {card.value}
+            </p>
           </div>
         ))}
       </div>
@@ -389,7 +378,7 @@ export default function Dashboard() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-3">
           <h2 className="text-sm font-bold text-slate-900">Quick Actions</h2>
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-4 space-y-2">
             {quickActions
               .filter((action) => !action.roles || action.roles.includes(user?.role))
               .map((action) =>
@@ -397,28 +386,18 @@ export default function Dashboard() {
                 <Link
                   key={action.label}
                   to={action.to}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200/80 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50/50"
+                  className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-white">
-                      +
-                    </span>
-                    <span>{action.label}</span>
-                  </span>
+                  <span>{action.label}</span>
                   <span className="text-slate-400">&rsaquo;</span>
                 </Link>
               ) : (
                 <button
                   key={action.label}
                   type="button"
-                  className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200/80 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50/50"
+                  className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-white">
-                      +
-                    </span>
-                    <span>{action.label}</span>
-                  </span>
+                  <span>{action.label}</span>
                   <span className="text-slate-400">&rsaquo;</span>
                 </button>
               )

@@ -244,7 +244,7 @@ export default function PortalLayout() {
             <button
               type="button"
               aria-label="Notifications"
-              className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
             >
               <svg
                 className="h-4 w-4"
@@ -259,7 +259,6 @@ export default function PortalLayout() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
             </button>
 
             <div className="flex items-center gap-2.5">
