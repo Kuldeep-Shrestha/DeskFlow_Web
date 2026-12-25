@@ -9,8 +9,14 @@ export async function createUsersTable() {
       password_hash TEXT NOT NULL,
       role VARCHAR(20) NOT NULL DEFAULT 'user'
         CHECK (role IN ('admin', 'leader', 'user')),
+      avatar_url TEXT,
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS avatar_url TEXT
   `);
 
   // Safely migrate legacy ('student', 'teacher') roles to ('user', 'leader')
@@ -40,7 +46,7 @@ export async function createUsersTable() {
   `);
 }
 
-const PUBLIC_COLUMNS = "id, name, email, role, created_at";
+const PUBLIC_COLUMNS = "id, name, email, role, avatar_url, created_at";
 
 export async function findByEmail(email) {
   const result = await pool.query("SELECT * FROM users WHERE email = $1", [
@@ -80,6 +86,17 @@ export async function updateUserPassword(id, passwordHash) {
      WHERE id = $2
      RETURNING id`,
     [passwordHash, id]
+  );
+  return result.rows[0] || null;
+}
+
+export async function updateUserAvatar(id, avatarUrl) {
+  const result = await pool.query(
+    `UPDATE users
+     SET avatar_url = $1
+     WHERE id = $2
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [avatarUrl, id]
   );
   return result.rows[0] || null;
 }
