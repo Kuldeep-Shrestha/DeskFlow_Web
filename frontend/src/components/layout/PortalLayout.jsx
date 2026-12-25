@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { DeskFlowLogo } from "../ui/Icons";
+import UserAvatar from "../profile/UserAvatar";
 import { useAuth } from "../../hooks/useAuth";
 
 const sidebarItems = [
@@ -117,7 +118,6 @@ export default function PortalLayout() {
 
   const displayName = user?.name || "User";
   const displayRole = formatRole(user?.role);
-  const avatarInitial = displayName.charAt(0).toUpperCase();
 
   async function handleLogout() {
     setMobileMenuOpen(false);
@@ -263,9 +263,11 @@ export default function PortalLayout() {
             </button>
 
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
-                {avatarInitial}
-              </span>
+              <UserAvatar
+                name={displayName}
+                avatarUrl={user?.avatar_url}
+                size="sm"
+              />
               <div className="hidden text-left sm:block">
                 <p className="text-xs font-semibold text-slate-900">
                   {displayName}
