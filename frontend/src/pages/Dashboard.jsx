@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import UserAvatar from "../components/profile/UserAvatar";
 import { useAuth } from "../hooks/useAuth";
 import { fetchTickets } from "../api/tickets";
 
@@ -295,13 +296,20 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Greeting */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {getGreeting()}, {firstName}!
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Here&apos;s what&apos;s happening with your helpdesk today.
-        </p>
+      <div className="flex items-center gap-3.5">
+        <UserAvatar
+          name={displayName}
+          avatarUrl={user?.avatar_url}
+          size="md"
+        />
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {getGreeting()}, {firstName}!
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Here&apos;s what&apos;s happening with your helpdesk today.
+          </p>
+        </div>
       </div>
 
       {/* KPI Cards */}
