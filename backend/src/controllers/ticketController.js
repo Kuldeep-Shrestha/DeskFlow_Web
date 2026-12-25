@@ -1,5 +1,10 @@
 import { AppError } from "../utils/AppError.js";
 import {
+  resolveDocumentPathFromUrl,
+  safeDeleteFile,
+  toPublicDocumentUrl,
+} from "../utils/files.js";
+import {
   bulkUpdateTicketStatus,
   createTicket,
   deleteTicket,
@@ -43,18 +48,25 @@ function validateAttachment(attachmentName, attachmentData) {
     throw new AppError("Invalid attachment filename", 400);
   }
   if (
+    !attachmentData.startsWith("/uploads/documents/") &&
     !attachmentData.startsWith("data:image/") &&
     !attachmentData.startsWith("data:application/pdf;base64,")
   ) {
     throw new AppError("Only image or PDF attachments are supported", 400);
   }
-  if (attachmentData.length > MAX_ATTACHMENT_DATA_LENGTH) {
+  if (
+    attachmentData.startsWith("data:") &&
+    attachmentData.length > MAX_ATTACHMENT_DATA_LENGTH
+  ) {
     throw new AppError("Attachment must be under 2 MB", 400);
   }
   return { attachmentName: cleanName, attachmentData };
 }
 
-function validateTicketPayload(body, { existing = null, isAdmin = false } = {}) {
+function validateTicketPayload(
+  body,
+  { existing = null, isAdmin = false, file = null } = {}
+) {
   const {
     subject = existing?.subject,
     description = existing?.description ?? "",
@@ -65,6 +77,7 @@ function validateTicketPayload(body, { existing = null, isAdmin = false } = {}) 
     assignedTo: assignedToCamel,
     attachment_name: attachmentNameBody,
     attachment_data: attachmentDataBody,
+    removeAttachment,
   } = body ?? {};
 
   if (typeof subject !== "string" || subject.trim().length < 3) {
@@ -110,14 +123,28 @@ function validateTicketPayload(body, { existing = null, isAdmin = false } = {}) 
     );
   }
 
-  const hasAttachmentField =
-    attachmentNameBody !== undefined || attachmentDataBody !== undefined;
-  const attachment = hasAttachmentField
-    ? validateAttachment(attachmentNameBody, attachmentDataBody)
-    : {
-        attachmentName: existing?.attachment_name ?? null,
-        attachmentData: existing?.attachment_data ?? null,
-      };
+  const shouldRemoveAttachment =
+    removeAttachment === true || removeAttachment === "true";
+
+  let attachment;
+  if (file) {
+    const cleanName = (file.originalname || file.filename).trim().slice(0, 255);
+    attachment = {
+      attachmentName: cleanName || file.filename,
+      attachmentData: toPublicDocumentUrl(file.filename),
+    };
+  } else if (shouldRemoveAttachment) {
+    attachment = { attachmentName: null, attachmentData: null };
+  } else {
+    const hasAttachmentField =
+      attachmentNameBody !== undefined || attachmentDataBody !== undefined;
+    attachment = hasAttachmentField
+      ? validateAttachment(attachmentNameBody, attachmentDataBody)
+      : {
+          attachmentName: existing?.attachment_name ?? null,
+          attachmentData: existing?.attachment_data ?? null,
+        };
+  }
 
   return {
     subject: subject.trim(),
@@ -152,28 +179,66 @@ export async function getTicket(req, res) {
 }
 
 export async function addTicket(req, res) {
-  const payload = validateTicketPayload(req.body, {
-    isAdmin: isAdminUser(req),
-  });
-  const ticket = await createTicket({
-    ...payload,
-    createdBy: req.user.id,
-  });
-  res.status(201).json({ message: "Ticket created successfully", ticket });
+  let payload;
+  try {
+    payload = validateTicketPayload(req.body, {
+      isAdmin: isAdminUser(req),
+      file: req.file ?? null,
+    });
+  } catch (err) {
+    await safeDeleteFile(req.file?.path);
+    throw err;
+  }
+
+  try {
+    const ticket = await createTicket({
+      ...payload,
+      createdBy: req.user.id,
+    });
+    res.status(201).json({ message: "Ticket created successfully", ticket });
+  } catch (err) {
+    await safeDeleteFile(req.file?.path);
+    throw err;
+  }
 }
 
 export async function editTicket(req, res) {
   const id = parseId(req.params.id);
   const existing = await getTicketById(id);
   if (!existing) {
+    await safeDeleteFile(req.file?.path);
     throw new AppError("Ticket not found", 404);
   }
   const isAdmin = isAdminUser(req);
   if (!isAdmin && existing.created_by !== req.user.id) {
+    await safeDeleteFile(req.file?.path);
     throw new AppError("You can only edit your own tickets", 403);
   }
-  const payload = validateTicketPayload(req.body, { existing, isAdmin });
-  const ticket = await updateTicket(id, payload);
+
+  let payload;
+  try {
+    payload = validateTicketPayload(req.body, {
+      existing,
+      isAdmin,
+      file: req.file ?? null,
+    });
+  } catch (err) {
+    await safeDeleteFile(req.file?.path);
+    throw err;
+  }
+
+  let ticket;
+  try {
+    ticket = await updateTicket(id, payload);
+  } catch (err) {
+    await safeDeleteFile(req.file?.path);
+    throw err;
+  }
+
+  if (existing.attachment_data && existing.attachment_data !== payload.attachmentData) {
+    await safeDeleteFile(resolveDocumentPathFromUrl(existing.attachment_data));
+  }
+
   res.json({ message: "Ticket updated successfully", ticket });
 }
 
@@ -206,5 +271,6 @@ export async function removeTicket(req, res) {
     throw new AppError("You can only delete your own tickets", 403);
   }
   const removed = await deleteTicket(id);
+  await safeDeleteFile(resolveDocumentPathFromUrl(existing.attachment_data));
   res.json({ message: "Ticket deleted successfully", id: removed.id });
 }
