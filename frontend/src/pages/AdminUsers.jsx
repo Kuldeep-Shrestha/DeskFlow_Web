@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import PasswordInput from "../components/ui/PasswordInput";
+import UserAvatar from "../components/profile/UserAvatar";
 import { useAuth } from "../hooks/useAuth";
 import {
   createUser,
@@ -43,17 +44,6 @@ const INITIAL_FILTERS = {
 function formatRoleLabel(role) {
   if (!role) return "User";
   return role.charAt(0).toUpperCase() + role.slice(1);
-}
-
-function getInitials(name) {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 function getAvatarColor(name) {
@@ -705,7 +695,6 @@ export default function AdminUsers() {
                     pageUsers.map((member) => {
                       const isSelf = member.id === currentUser?.id;
                       const isSelected = selectedIds.includes(member.id);
-                      const initials = getInitials(member.name);
                       const avatarColor = getAvatarColor(member.name);
                       const joined = formatDateParts(member.created_at);
                       const ticketTotal = ticketCountByUserId.get(member.id) ?? 0;
@@ -729,11 +718,12 @@ export default function AdminUsers() {
                           </td>
                           <td className="py-3 pr-3">
                             <div className="flex items-center gap-3">
-                              <span
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${avatarColor}`}
-                              >
-                                {initials}
-                              </span>
+                              <UserAvatar
+                                name={member.name}
+                                avatarUrl={member.avatar_url}
+                                size="sm"
+                                colorClass={avatarColor}
+                              />
                               <div className="min-w-0">
                                 <p className="truncate font-semibold text-slate-900">
                                   {member.name}
