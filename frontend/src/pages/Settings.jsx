@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import PasswordInput from "../components/ui/PasswordInput";
+import AvatarUploadCard from "../components/profile/AvatarUploadCard";
+import UserAvatar from "../components/profile/UserAvatar";
 import { useAuth } from "../hooks/useAuth";
 import { changePassword, updateProfile } from "../api/auth";
 
@@ -33,17 +35,6 @@ function formatMemberSince(value) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function getInitials(name) {
-  if (!name) return "U";
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 export default function Settings() {
@@ -180,6 +171,8 @@ export default function Settings() {
       <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Profile & Password */}
         <div className="min-w-0 space-y-5 lg:col-span-8">
+          <AvatarUploadCard user={user} onUserUpdated={updateAuthUser} />
+
           {/* Profile Information */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div className="border-b border-slate-100 pb-4">
@@ -326,9 +319,11 @@ export default function Settings() {
             </h2>
 
             <div className="mt-4 flex items-center gap-3.5 border-b border-slate-100 pb-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-base font-bold text-white">
-                {getInitials(displayName)}
-              </span>
+              <UserAvatar
+                name={displayName}
+                avatarUrl={user?.avatar_url}
+                size="lg"
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">
                   {displayName}
