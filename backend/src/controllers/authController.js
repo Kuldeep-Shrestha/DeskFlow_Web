@@ -4,7 +4,7 @@ import { validateRegister, validateLogin } from "../utils/validator.js";
 import {
   signToken,
   COOKIE_NAME,
-  cookieOptions,
+  getCookieOptions,
   clearCookieOptions,
 } from "../utils/token.js";
 import {
@@ -47,8 +47,9 @@ export async function login(req, res) {
   if (!user || !passwordMatches) {
     throw new AppError("Invalid email or password", 401);
   }
-  const token = signToken(user.id);
-  res.cookie(COOKIE_NAME, token, cookieOptions);
+  const remember = Boolean(req.body?.remember);
+  const token = signToken(user.id, remember);
+  res.cookie(COOKIE_NAME, token, getCookieOptions(remember));
   res.json({
     message: "Logged in successfully",
     user: {
