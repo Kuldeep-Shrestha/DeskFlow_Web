@@ -128,7 +128,7 @@ export default function PortalLayout() {
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto bg-brand-700 px-4 py-6 text-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto bg-brand-700 px-4 py-6 text-white lg:flex xl:w-64">
         <div>
           <Link
             to="/"
@@ -206,7 +206,7 @@ export default function PortalLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"
@@ -216,7 +216,7 @@ export default function PortalLayout() {
               Menu
             </button>
 
-            <div className="relative w-full max-w-sm">
+            <div className="relative w-full max-w-md lg:max-w-lg xl:max-w-xl">
               <svg
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
                 viewBox="0 0 24 24"
@@ -277,7 +277,7 @@ export default function PortalLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet context={{ search, setSearch }} />
         </main>
       </div>

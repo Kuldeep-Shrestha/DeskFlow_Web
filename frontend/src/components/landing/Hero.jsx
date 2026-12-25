@@ -7,12 +7,12 @@ export default function Hero() {
   return (
     <section className="border-b border-slate-200 bg-white pt-14 pb-16 sm:pt-20 sm:pb-20">
       <Container>
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-4xl leading-tight font-bold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
             Manage tickets, delight customers.
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
             Track, assign and resolve every request in one place. Give your team
             the clarity they need to respond faster and stay aligned.
           </p>
@@ -32,7 +32,7 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="mt-12 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <img
             src={inboxPreview}
             alt="DeskFlow Unified Ticket Inbox preview"

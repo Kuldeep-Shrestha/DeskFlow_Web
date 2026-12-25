@@ -525,7 +525,7 @@ export default function AdminUsers() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="w-full space-y-5">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -569,9 +569,9 @@ export default function AdminUsers() {
       <Alert type="success">{successMessage}</Alert>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left: Role Tabs + Users Table */}
-        <div className="space-y-3 xl:col-span-9">
+        <div className="min-w-0 space-y-3 xl:col-span-9">
           {/* Role Tabs */}
           <div className="flex flex-wrap items-center gap-2">
             {tabs.map((tab) => {
@@ -844,7 +844,7 @@ export default function AdminUsers() {
         </div>
 
         {/* Right: User Summary + Filter Users */}
-        <aside className="space-y-5 xl:col-span-3">
+        <aside className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:col-span-3 xl:grid-cols-1 xl:content-start">
           {/* User Summary */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">User Summary</h2>

@@ -151,7 +151,7 @@ export default function Settings() {
       {/* Main Content Grid */}
       <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Profile & Password */}
-        <div className="min-w-0 space-y-5 lg:col-span-8">
+        <div className="min-w-0 space-y-5 lg:col-span-8 2xl:col-span-9">
           <AvatarUploadCard user={user} onUserUpdated={updateAuthUser} />
 
           {/* Profile Information */}
@@ -293,7 +293,7 @@ export default function Settings() {
         </div>
 
         {/* Right: Account Summary + Session */}
-        <aside className="min-w-0 space-y-5 lg:col-span-4">
+        <aside className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:content-start 2xl:col-span-3">
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">
               Account Overview

@@ -294,7 +294,7 @@ export default function Dashboard() {
     .slice(0, 5);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Greeting */}
       <div className="flex items-center gap-3.5">
         <UserAvatar
@@ -328,8 +328,8 @@ export default function Dashboard() {
       </div>
 
       {/* Middle Row: Overview + Priority + Quick Actions */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs md:col-span-2 xl:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
               Tickets Overview
@@ -341,7 +341,7 @@ export default function Dashboard() {
           <TicketsOverviewChart tickets={tickets} />
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs xl:col-span-4">
           <h2 className="text-sm font-bold text-slate-900">
             Tickets by Priority
           </h2>
@@ -376,7 +376,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-3">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs xl:col-span-3">
           <h2 className="text-sm font-bold text-slate-900">Quick Actions</h2>
           <div className="mt-4 space-y-2">
             {quickActions
@@ -407,8 +407,8 @@ export default function Dashboard() {
       </div>
 
       {/* Bottom Row: Recent Tickets + Recent Activity */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-8">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs xl:col-span-8">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">Recent Tickets</h2>
             <Link
@@ -479,7 +479,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs xl:col-span-4">
           <h2 className="text-sm font-bold text-slate-900">Recent Activity</h2>
           {filteredTickets.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-500">

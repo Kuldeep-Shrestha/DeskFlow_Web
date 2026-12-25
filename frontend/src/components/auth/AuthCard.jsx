@@ -17,7 +17,7 @@ export default function AuthCard({
   return (
     <div className="flex min-h-screen flex-col bg-white lg:flex-row">
       {/* Left branded panel */}
-      <aside className="flex flex-col justify-between bg-brand-700 px-8 py-10 text-white sm:px-12 lg:w-[42%] lg:py-12">
+      <aside className="flex flex-col justify-between bg-brand-700 px-8 py-10 text-white sm:px-12 lg:w-[44%] lg:py-12 xl:w-[42%] xl:px-16">
         <Link
           to="/"
           className="inline-flex w-fit items-center gap-2.5 text-xl font-bold tracking-tight text-white"
@@ -52,8 +52,8 @@ export default function AuthCard({
       </aside>
 
       {/* Right form panel */}
-      <main className="flex flex-1 items-center justify-center bg-white px-6 py-12 sm:px-10">
-        <div className="w-full max-w-[360px]">
+      <main className="flex flex-1 items-center justify-center bg-white px-6 py-12 sm:px-10 xl:px-16">
+        <div className="w-full max-w-md">
           {headerIcon && (
             <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-brand-600">
               {headerIcon}

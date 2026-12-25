@@ -49,7 +49,7 @@ export default function Terms() {
   return (
     <>
       <section className="border-b border-slate-200 bg-white py-12 sm:py-14">
-        <Container className="max-w-4xl">
+        <Container>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Terms and Conditions
           </h1>
@@ -64,9 +64,9 @@ export default function Terms() {
       </section>
 
       <section className="py-12 sm:py-14">
-        <Container className="max-w-4xl">
+        <Container>
           <div className="grid gap-10 lg:grid-cols-12">
-            <aside className="lg:col-span-4">
+            <aside className="lg:col-span-3">
               <div className="sticky top-24 border-l border-slate-200 pl-4">
                 <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
                   Sections
@@ -85,7 +85,7 @@ export default function Terms() {
               </div>
             </aside>
 
-            <div className="lg:col-span-8">
+            <div className="lg:col-span-9">
               <div className="divide-y divide-slate-200 border-t border-slate-200">
                 {sections.map((section) => (
                   <article
