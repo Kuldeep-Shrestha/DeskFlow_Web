@@ -43,7 +43,21 @@ const AVATAR_PALETTE = [
 
 const PRIORITY_WEIGHT = { High: 3, Medium: 2, Low: 1 };
 const PAGE_SIZE = 10;
-const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+]);
+
+function formatFileSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function formatTicketCode(id) {
   return `#TKT-${String(id).padStart(3, "0")}`;
@@ -96,6 +110,8 @@ function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
     assigned_to: ticket?.assigned_to || "Unassigned",
     attachment_name: ticket?.attachment_name || null,
     attachment_data: ticket?.attachment_data || null,
+    attachmentFile: null,
+    removeAttachment: false,
   }));
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -105,33 +121,26 @@ function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (
-      !file.type.startsWith("image/") &&
-      file.type !== "application/pdf"
-    ) {
-      setFormError("Only image files (PNG, JPG, WebP) or PDFs are supported.");
+    if (!ALLOWED_ATTACHMENT_TYPES.has(file.type)) {
+      setFormError(
+        "Only PNG, JPG, WebP, GIF images or PDF documents are supported."
+      );
       e.target.value = "";
       return;
     }
 
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setFormError("Attachment size must be 2 MB or smaller.");
+      setFormError("Attachment size must be 5 MB or smaller.");
       e.target.value = "";
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setForm((prev) => ({
-        ...prev,
-        attachment_name: file.name,
-        attachment_data: reader.result,
-      }));
-    };
-    reader.onerror = () => {
-      setFormError("Could not read the selected file.");
-    };
-    reader.readAsDataURL(file);
+    setForm((prev) => ({
+      ...prev,
+      attachment_name: file.name,
+      attachmentFile: file,
+      removeAttachment: false,
+    }));
   }
 
   function handleRemoveAttachment() {
@@ -139,6 +148,8 @@ function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
       ...prev,
       attachment_name: null,
       attachment_data: null,
+      attachmentFile: null,
+      removeAttachment: Boolean(ticket?.attachment_name),
     }));
   }
 
@@ -157,8 +168,8 @@ function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
         description: form.description.trim(),
         category: form.category,
         priority: form.priority,
-        attachment_name: form.attachment_name,
-        attachment_data: form.attachment_data,
+        ...(form.attachmentFile ? { attachmentFile: form.attachmentFile } : {}),
+        ...(form.removeAttachment ? { removeAttachment: true } : {}),
         ...(isAdmin
           ? {
               status: form.status,
@@ -388,28 +399,47 @@ function TicketFormModal({ ticket, isAdmin, leaders = [], onClose, onSaved }) {
             >
               Attachment{" "}
               <span className="font-normal text-slate-400">
-                (Optional · Image or PDF, max 2 MB)
+                (Optional · PNG, JPG, WebP, GIF, or PDF, max 5 MB)
               </span>
             </label>
 
             {form.attachment_name ? (
               <div className="mt-1.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                <span className="truncate font-medium text-slate-700">
-                  {form.attachment_name}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleRemoveAttachment}
-                  className="shrink-0 cursor-pointer font-semibold text-rose-600 hover:text-rose-700"
-                >
-                  Remove
-                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-slate-700">
+                    {form.attachment_name}
+                    {form.attachmentFile && (
+                      <span className="ml-1.5 font-normal text-slate-400">
+                        ({formatFileSize(form.attachmentFile.size)})
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  {form.attachment_data && !form.attachmentFile && (
+                    <a
+                      href={form.attachment_data}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-brand-600 hover:underline"
+                    >
+                      Open
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleRemoveAttachment}
+                    className="cursor-pointer font-semibold text-rose-600 hover:text-rose-700"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             ) : (
               <input
                 id="ticket-attachment"
                 type="file"
-                accept="image/*,.pdf"
+                accept="image/png,image/jpeg,image/webp,image/gif,.pdf"
                 onChange={handleFileChange}
                 className="mt-1.5 block w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
               />
@@ -968,13 +998,24 @@ export default function Tickets() {
                               </span>
                               {ticket.attachment_name &&
                                 ticket.attachment_data && (
-                                  <a
-                                    href={ticket.attachment_data}
-                                    download={ticket.attachment_name}
-                                    className="truncate text-[10px] font-medium text-brand-600 hover:underline"
-                                  >
-                                    Attachment: {ticket.attachment_name}
-                                  </a>
+                                  <span className="inline-flex items-center gap-1.5 truncate text-[10px] font-medium">
+                                    <a
+                                      href={ticket.attachment_data}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="truncate text-brand-600 hover:underline"
+                                    >
+                                      {ticket.attachment_name}
+                                    </a>
+                                    <a
+                                      href={ticket.attachment_data}
+                                      download={ticket.attachment_name}
+                                      className="text-slate-400 hover:text-slate-600"
+                                      title={`Download ${ticket.attachment_name}`}
+                                    >
+                                      &darr;
+                                    </a>
+                                  </span>
                                 )}
                             </div>
                           </td>
