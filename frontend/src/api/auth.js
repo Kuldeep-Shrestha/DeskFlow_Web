@@ -7,10 +7,10 @@ export function registerUser({ name, email, password }) {
   });
 }
 
-export function loginUser({ email, password }) {
+export function loginUser({ email, password, remember = false }) {
   return apiRequest("/api/auth/login", {
     method: "POST",
-    body: { email, password },
+    body: { email, password, remember: Boolean(remember) },
   });
 }
 
