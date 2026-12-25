@@ -1,15 +1,23 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "";
 
 export async function apiRequest(path, { body, headers, ...options } = {}) {
+  const isFormData = body instanceof FormData;
   const config = {
     credentials: "include",
     ...options,
     headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(body !== undefined && !isFormData
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...headers,
     },
     ...(body !== undefined
-      ? { body: typeof body === "string" ? body : JSON.stringify(body) }
+      ? {
+          body:
+            isFormData || typeof body === "string"
+              ? body
+              : JSON.stringify(body),
+        }
       : {}),
   };
 
