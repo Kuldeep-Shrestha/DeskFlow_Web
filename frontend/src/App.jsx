@@ -2,15 +2,16 @@ import { useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import PortalLayout from "./components/layout/PortalLayout";
-import GuestRoutes from "./Routes/GuestRoutes";
-import ProtectedRoutes from "./Routes/ProtectedRoutes";
-import RoleRoutes from "./Routes/RoleRoutes";
+import GuestRoutes from "./routes/GuestRoutes";
+import ProtectedRoutes from "./routes/ProtectedRoutes";
+import RoleRoutes from "./routes/RoleRoutes";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
 import AdminUsers from "./pages/AdminUsers";
 import Settings from "./pages/Settings";
 import Forbidden from "./pages/Forbidden";
+import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -41,7 +42,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/terms" element={<Terms />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         <Route element={<GuestRoutes />}>
