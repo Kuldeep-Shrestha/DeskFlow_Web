@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { AppError } from "../utils/AppError.js";
 import { safeDeleteFile } from "../utils/files.js";
 
-function matchesMagicBytes(buf) {
+function isImageMagicBytes(buf) {
   if (buf.length < 12) return false;
 
   // JPEG: FF D8 FF
@@ -40,35 +40,49 @@ function matchesMagicBytes(buf) {
   return false;
 }
 
-export async function checkImageSignature(req, res, next) {
-  if (!req.file?.path) {
-    return next();
+function isDocumentMagicBytes(buf) {
+  if (buf.length >= 5 && buf.subarray(0, 5).toString("ascii") === "%PDF-") {
+    return true;
   }
-
-  let handle;
-  try {
-    handle = await fs.open(req.file.path, "r");
-    const buffer = Buffer.alloc(12);
-    const { bytesRead } = await handle.read(buffer, 0, 12, 0);
-    await handle.close();
-    handle = null;
-
-    if (!matchesMagicBytes(buffer.subarray(0, bytesRead))) {
-      await safeDeleteFile(req.file.path);
-      return next(
-        new AppError(
-          "Invalid image file. Only PNG, JPG, WebP, or GIF images are allowed.",
-          400
-        )
-      );
-    }
-
-    return next();
-  } catch (err) {
-    if (handle) {
-      await handle.close().catch(() => {});
-    }
-    await safeDeleteFile(req.file.path);
-    return next(err);
-  }
+  return isImageMagicBytes(buf);
 }
+
+function createSignatureMiddleware(validator, errorMessage) {
+  return async function verifySignature(req, res, next) {
+    if (!req.file?.path) {
+      return next();
+    }
+
+    let handle;
+    try {
+      handle = await fs.open(req.file.path, "r");
+      const buffer = Buffer.alloc(12);
+      const { bytesRead } = await handle.read(buffer, 0, 12, 0);
+      await handle.close();
+      handle = null;
+
+      if (!validator(buffer.subarray(0, bytesRead))) {
+        await safeDeleteFile(req.file.path);
+        return next(new AppError(errorMessage, 400));
+      }
+
+      return next();
+    } catch (err) {
+      if (handle) {
+        await handle.close().catch(() => {});
+      }
+      await safeDeleteFile(req.file.path);
+      return next(err);
+    }
+  };
+}
+
+export const checkImageSignature = createSignatureMiddleware(
+  isImageMagicBytes,
+  "Invalid image file. Only PNG, JPG, WebP, or GIF images are allowed."
+);
+
+export const checkDocumentSignature = createSignatureMiddleware(
+  isDocumentMagicBytes,
+  "Invalid file. Only PNG, JPG, WebP, GIF images or PDF documents are allowed."
+);
